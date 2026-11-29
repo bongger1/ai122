@@ -114,6 +114,31 @@ section{margin-top:14px}
   color:#fff;padding:10px 18px;border-radius:99px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:30;max-width:80%}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .empty{color:var(--sub);font-size:13px}
+/* 计划浏览器 */
+.plan-tools{display:flex;gap:10px;margin-top:12px}
+.plan-tools .btn{flex:1;text-align:center;padding:10px 8px}
+details.wkd{background:var(--card);border-radius:16px;padding:0 14px;margin-top:12px;box-shadow:0 1px 2px rgba(16,24,40,.05),0 8px 24px -16px rgba(16,24,40,.18)}
+details.wkd>summary{list-style:none;cursor:pointer;padding:14px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+details.wkd>summary::-webkit-details-marker{display:none}
+details.wkd>summary .w{font-size:11px;color:var(--brand);background:#E8F1FF;border-radius:6px;padding:1px 6px;flex:0 0 auto}
+details.wkd>summary .t{font-size:14px;font-weight:700;flex:1;min-width:0}
+details.wkd>summary .wt{font-size:11px;color:var(--sub);flex:0 0 auto}
+details.wkd[open]>summary{border-bottom:1px dashed #EEF0F4}
+.ddays{padding:2px 0 8px}
+details.dd{border-bottom:1px dashed #EEF0F4}
+details.dd:last-child{border-bottom:none}
+details.dd>summary{list-style:none;cursor:pointer;padding:10px 0;display:flex;gap:8px;align-items:center}
+details.dd>summary::-webkit-details-marker{display:none}
+details.dd>summary .ddt{font-size:11px;color:var(--sub);font-variant-numeric:tabular-nums;flex:0 0 auto;width:76px}
+details.dd>summary .dth{font-size:13.5px;flex:1;min-width:0;line-height:1.35}
+details.dd>summary .dst{flex:0 0 auto;font-size:13px;color:#C9CED8;width:16px;text-align:center}
+details.dd>summary .dst.ok{color:var(--ok);font-weight:700}
+details.dd>summary .dst.part{color:#E39A4A}
+.dbody{padding:0 0 12px 0}
+.dbody .row{padding:7px 0}
+.dbody .checks{margin-top:10px}
+.tag.early{background:#FFF1E2;color:#B26A1B}
+.upnext .mk{cursor:pointer}
 </style>
 </head>
 <body>
@@ -156,6 +181,8 @@ let sync = { state: 'idle', msg: '' };
 let tab = 'today';
 { const h = (location.hash || '').replace('#',''); if (['today','plan','stats','me'].indexOf(h) >= 0) tab = h; }
 let _pushTimer = null;
+const OPEN = new Set();
+function markOpen(id, on) { if (on) OPEN.add(id); else OPEN.delete(id); }
 
 function save() { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { toast('本机存储失败（可能满了）'); } }
 function toast(m) {
@@ -216,12 +243,51 @@ function miniRow(d) {
   </div>`;
 }
 
+function dayRow(d, t) {
+  const r = rec(d.date);
+  const done = r.v && r.c;
+  const future = d.date > t;
+  const tag = d.date === t ? '<span class="tag today">今天</span>'
+    : (future && (r.v || r.c) ? '<span class="tag early">提前</span>' : '');
+  const st = done ? '<span class="dst ok">✓</span>' : ((r.v || r.c) ? '<span class="dst part">◐</span>' : '<span class="dst"></span>');
+  const open = OPEN.has('d-' + d.date) ? ' open' : '';
+  return `<details class="dd" id="d-${d.date}"${open} ontoggle="markOpen('d-${d.date}', this.open)">
+    <summary><span class="ddt">${short(d.date)} ${d.wd}</span><span class="dth">${esc(d.theme)} ${tag}</span>${st}</summary>
+    <div class="dbody">
+      <div class="row"><div class="k">看</div><div class="v">${esc(d.course)}${d.mins ? '（' + d.mins + ' 分钟）' : ''} · ${d.hours} 小时</div></div>
+      <div class="row"><div class="k">动手</div><div class="v">${esc(d.task)}</div></div>
+      <div class="row"><div class="k">产出</div><div class="v">${esc(d.out)}</div></div>
+      <div class="checks">
+        <div class="chk ${r.v ? 'on' : ''}" onclick="toggle('${d.date}','v')"><i class="dot">${r.v ? '✓' : ''}</i>看视频</div>
+        <div class="chk ${r.c ? 'on' : ''}" onclick="toggle('${d.date}','c')"><i class="dot">${r.c ? '✓' : ''}</i>敲代码</div>
+      </div>
+    </div>
+  </details>`;
+}
+
+function upcomingBlock(from, n) {
+  const list = DAYS.slice(from, from + n);
+  if (!list.length) return '';
+  return `<section class="card upnext">
+    <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:2px">
+      <div style="font-size:15px;font-weight:700">接下来</div>
+      <div class="hint">点开看完整任务，提前学也可以</div>
+    </div>
+    ${list.map(d => `<div class="mk" onclick="openDay('${d.date}')">
+      <div class="dt">${short(d.date)} ${d.wd} · ${d.week}</div>
+      <div class="th">${esc(d.theme)}</div>
+      <div class="hint">看：${esc(d.course)}${d.mins ? '（' + d.mins + ' 分钟）' : ''} · ${d.hours} 小时</div>
+    </div>`).join('')}
+  </section>`;
+}
+
 function viewToday() {
   const t = today();
   const idx = DAYS.findIndex(d => d.date === t);
   const done = doneCount();
   const pct = Math.round(done / TOTAL * 1000) / 10;
   const late = lateDays();
+  const early = DAYS.filter(d => d.date > t && (rec(d.date).v || rec(d.date).c)).length;
   const st = streak();
   const now = new Date();
   let h = `<div class="hero">
@@ -229,7 +295,7 @@ function viewToday() {
     <h1>122 天打卡</h1>
     <div class="stat"><div>第 <b>${idx >= 0 ? idx + 1 : (t < DAYS[0].date ? 0 : TOTAL)}</b> / ${TOTAL} 天</div><div>连续 <b>${st}</b> 天</div></div>
     <div class="bar"><i style="width:${pct}%"></i></div>
-    <div class="hint">已完成 ${done} 天 · ${pct}%${late.length ? ' · 待补 ' + late.length + ' 天' : (idx >= 0 ? ' · 没有欠账' : '')}</div>
+    <div class="hint">已完成 ${done} 天 · ${pct}%${early ? '（含提前 ' + early + ' 天）' : ''}${late.length ? ' · 待补 ' + late.length + ' 天' : (idx >= 0 ? ' · 没有欠账' : '')}</div>
   </div>`;
 
   const needRemind = idx >= 0 && !isDone(t) && now.getHours() >= 20 && DB.settings.dismissed !== t;
@@ -242,6 +308,7 @@ function viewToday() {
     const diff = Math.round((new Date(DAYS[0].date) - new Date(t)) / 86400000);
     h += `<div class="remind" style="background:#EEF4FF;border-color:#D6E2F8;color:#1F3864">还没开始 · 距开始还有 ${diff} 天，先看看第一天要做什么</div>`;
     h += `<section>${dayCard(DAYS[0], {})}</section>`;
+    h += upcomingBlock(1, 3);
     return h;
   }
   if (idx < 0) {
@@ -259,27 +326,36 @@ function viewToday() {
   }
 
   h += `<section>${dayCard(DAYS[idx], { today: true })}</section>`;
-  if (DAYS[idx + 1]) {
-    const n = DAYS[idx + 1];
-    h += `<div class="next">明天：<b>${esc(n.theme)}</b> · ${esc(n.course)}${n.mins ? '（' + n.mins + ' 分钟）' : ''}</div>`;
-  }
+  h += upcomingBlock(idx + 1, 3);
   return h;
 }
 
 function viewPlan() {
-  let h = `<div class="hero"><h1>计划</h1><div class="hint">6 个阶段 · 18 周 · 122 天，视频约 51 小时</div></div>`;
+  const t = today();
+  const early = DAYS.filter(d => d.date > t && (rec(d.date).v || rec(d.date).c)).length;
+  let h = `<div class="hero"><h1>计划</h1><div class="hint">6 个阶段 · 18 周 · 122 天 · 点周次展开，点某一天看详细</div></div>
+    <div class="plan-tools">
+      <button class="btn pri" onclick="openDay('${t < DAYS[0].date ? DAYS[0].date : t}')">${t < DAYS[0].date ? '看第 1 天' : '回到今天'}</button>
+      ${t < DAYS[0].date ? '' : `<button class="btn" onclick="openDay('${DAYS[0].date}')">第 1 天</button>`}
+    </div>`;
+  if (early) h += `<div class="hint" style="margin-top:10px">已提前完成 ${early} 天</div>`;
   const groups = {};
   DATA.weeks.forEach(w => { (groups[w.phase] = groups[w.phase] || []).push(w); });
-  Object.keys(groups).forEach((ph, i) => {
+  Object.keys(groups).forEach(ph => {
     const ws = groups[ph];
     h += `<section class="card"><div class="plan-ph">
       <h3>${esc(ph)}</h3>
       <div class="sub">${ws[0].w}–${ws[ws.length - 1].w} · 共 ${ws.reduce((a, b) => a + (b.hours || 0), 0)} 小时</div>
-      ${ws.map(w => `<div class="wk">
-        <div class="l1"><span class="w">${w.w}</span><span class="t">${esc(w.theme)}</span></div>
-        <div class="l2">看：${esc(w.course)}</div>
-        <div class="l3">${esc(w.range)} · 产出：${esc(w.output)}</div>
-      </div>`).join('')}
+      ${ws.map(w => {
+        const days = DAYS.filter(d => d.week === w.w);
+        const doneN = days.filter(d => isDone(d.date)).length;
+        const isNow = days.some(d => d.date === t) || (t < DAYS[0].date && w.w === 'W1');
+        const open = (OPEN.has('w-' + w.w) || isNow) ? ' open' : '';
+        return `<details class="wkd" id="w-${w.w}"${open} ontoggle="markOpen('w-${w.w}', this.open)">
+          <summary><span class="w">${w.w}</span><span class="t">${esc(w.theme)}</span><span class="wt">${doneN}/${days.length} 天</span></summary>
+          <div class="ddays">${days.map(d => dayRow(d, t)).join('')}</div>
+        </details>`;
+      }).join('')}
     </div></section>`;
   });
 
@@ -399,6 +475,18 @@ function render() {
   document.title = late ? `待补 ${late} · 122 天打卡` : '122 天打卡';
 }
 function go(t) { tab = t; try { history.replaceState(null, '', '#' + t); } catch (e) {} render(); window.scrollTo(0, 0); }
+function openDay(date) {
+  tab = 'plan';
+  try { history.replaceState(null, '', '#plan'); } catch (e) {}
+  OPEN.add('d-' + date);
+  const d = DAYS.find(x => x.date === date);
+  if (d) OPEN.add('w-' + d.week);
+  render();
+  setTimeout(() => {
+    const el = document.getElementById('d-' + date);
+    if (el) { el.open = true; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  }, 40);
+}
 function dismiss() { DB.settings.dismissed = today(); save(); render(); }
 
 /* ---------- 同步 ---------- */
