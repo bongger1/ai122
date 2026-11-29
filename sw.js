@@ -18,7 +18,7 @@ self.addEventListener('fetch', event => {
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;   // 云端接口不缓存
   event.respondWith(
-    fetch(req).then(res => {
+    fetch(req, { cache: req.mode === 'navigate' ? 'reload' : 'default' }).then(res => {
       const copy = res.clone();
       caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
       return res;
