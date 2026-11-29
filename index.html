@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<meta name="theme-color" content="#1F3864">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>122 天打卡</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --ink:#111827;--sub:#6B7280;--line:#E7E9EE;--bg:#F4F5F7;--card:#fff;
+  --brand:#1F3864;--accent:#F26522;--ok:#0EA371;--warn:#E24B4B;--gold:#C4711E;
+  --safe:env(safe-area-inset-bottom,0px);
+}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;font-size:15px;line-height:1.55}
+body{padding-bottom:calc(74px + var(--safe))}
+.app{max-width:560px;margin:0 auto;padding:0 14px 24px}
+.hero{padding:22px 4px 6px}
+.brand{font-size:13px;color:var(--sub);letter-spacing:.3px}
+h1{margin:4px 0 14px;font-size:22px;letter-spacing:-.3px}
+.stat{display:flex;justify-content:space-between;align-items:flex-end;font-size:13px;color:var(--sub)}
+.stat b{font-size:20px;color:var(--ink);font-weight:700}
+.bar{height:8px;background:#E3E6EC;border-radius:99px;overflow:hidden;margin:10px 0 8px}
+.bar>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#2C4E8A,#F26522);transition:width .35s}
+.hint{font-size:12px;color:var(--sub)}
+section{margin-top:14px}
+.card{background:var(--card);border-radius:16px;padding:16px;box-shadow:0 1px 2px rgba(16,24,40,.05),0 8px 24px -16px rgba(16,24,40,.18)}
+.tag{display:inline-block;font-size:11px;padding:3px 8px;border-radius:99px;background:#F1F3F7;color:var(--sub)}
+.tag.today{background:#E8F1FF;color:#1F3864}
+.tag.late{background:#FDECEC;color:#C33}
+.dayhead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.daydate{font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
+.theme{font-size:19px;font-weight:700;margin:10px 0 4px;letter-spacing:-.2px}
+.phase{font-size:12px;color:var(--sub);margin-bottom:12px}
+.row{display:flex;gap:8px;font-size:14px;padding:8px 0;border-top:1px dashed var(--line);align-items:flex-start}
+.row .k{flex:0 0 42px;color:var(--sub);font-size:12px;padding-top:3px}
+.row .v{flex:1;min-width:0}
+.checks{display:flex;gap:10px;margin-top:14px}
+.chk{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;border:1.5px solid var(--line);
+  border-radius:12px;padding:13px 8px;font-size:14px;background:#fff;color:var(--sub);cursor:pointer;transition:.15s;user-select:none}
+.chk .dot{width:20px;height:20px;border-radius:50%;border:1.5px solid #C9CED8;display:flex;align-items:center;
+  justify-content:center;font-size:12px;color:#fff;transition:.15s}
+.chk.on{border-color:var(--ok);background:#F0FBF6;color:var(--ok);font-weight:600}
+.chk.on .dot{background:var(--ok);border-color:var(--ok)}
+.mk-title{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;color:var(--warn);margin-bottom:6px}
+.mk-title span{background:#FDECEC;border-radius:99px;padding:2px 9px;font-size:12px;font-weight:400}
+.mk{padding:10px 0;border-bottom:1px dashed #EEF0F4}
+.mk:last-child{border-bottom:none;padding-bottom:0}
+.mk .dt{font-size:12px;color:var(--sub)}
+.mk .th{font-size:15px;margin:2px 0 8px}
+.mini{display:flex;gap:8px}
+.mini .b{font-size:13px;padding:8px 14px;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--sub);cursor:pointer}
+.mini .b.on{border-color:var(--ok);background:#F0FBF6;color:var(--ok);font-weight:600}
+.next{font-size:13px;color:var(--sub);padding:12px 6px 0}
+.remind{margin-top:14px;background:#FFF4E8;border:1px solid #F8DCBC;border-radius:14px;padding:12px 14px;
+  display:flex;gap:10px;align-items:flex-start;font-size:13px;color:#8A4B12}
+.remind b{color:#C4711E}
+.remind button{margin-left:auto;flex:0 0 auto;border:0;background:transparent;color:#B08A5F;font-size:12px;padding:2px 4px;white-space:nowrap}
+.bignum{display:flex;gap:10px;margin-top:14px}
+.bignum .n{flex:1;background:#fff;border-radius:16px;padding:14px;text-align:center;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+.bignum .n em{display:block;font-style:normal;font-size:26px;font-weight:700;letter-spacing:-.5px}
+.bignum .n span{font-size:12px;color:var(--sub)}
+.bars{display:flex;align-items:flex-end;gap:5px;height:96px;margin-top:12px;min-height:96px}
+.bars .b{flex:1 1 0;height:96px;display:flex;align-items:flex-end;background:#F3F5F8;border-radius:4px;overflow:hidden}
+.bars .b i{display:block;width:100%;background:#DDE3EC;border-radius:4px 4px 0 0;transition:.3s}
+.bars .b.on i{background:linear-gradient(180deg,#3C6CB3,#1F3864)}
+.bars .b.now i{background:linear-gradient(180deg,#F79A5C,#F26522)}
+.bars-lab{display:flex;gap:5px;margin-top:6px}
+.bars-lab span{flex:1;text-align:center;font-size:9px;color:#9AA1AD}
+.heat{display:flex;gap:4px;margin-top:10px;flex-wrap:wrap}
+.heat i{width:18px;height:18px;border-radius:5px;background:#E9ECF1;display:block}
+.heat i.ok{background:#0EA371}
+.heat i.part{background:#F3B26A}
+.heat i.miss{background:#F3D0D0}
+.plan-ph{margin-top:16px}
+.plan-ph h3{margin:0 0 2px;font-size:15px}
+.plan-ph .sub{font-size:12px;color:var(--sub);margin-bottom:8px}
+.wk{padding:9px 0;border-top:1px dashed #EEF0F4}
+.wk .l1{display:flex;gap:8px;align-items:baseline}
+.wk .w{font-size:11px;color:var(--brand);background:#E8F1FF;border-radius:6px;padding:1px 6px;flex:0 0 auto}
+.wk .t{font-size:14px;font-weight:600;flex:1}
+.wk .l2{font-size:12px;color:var(--sub);margin-top:3px;padding-left:2px}
+.wk .l3{font-size:12px;color:#8A94A6;margin-top:2px}
+.link{display:block;padding:10px 0;border-top:1px dashed #EEF0F4;text-decoration:none;color:inherit}
+.link .n{font-size:14px;font-weight:600}
+.link .m{font-size:12px;color:var(--sub);margin-top:2px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12px;color:var(--sub);margin-bottom:5px}
+.field input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px;background:#fff;color:var(--ink)}
+.field input:focus{outline:none;border-color:#9DB4D8}
+.btn{display:inline-block;padding:11px 16px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:14px;color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.dan{color:var(--warn);border-color:#F3D0D0}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
+.note{font-size:12px;color:var(--sub);margin-top:10px;line-height:1.7}
+.state{font-size:12px;margin-top:8px}
+.state.ok{color:var(--ok)}
+.state.err{color:var(--warn)}
+.tabbar{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);
+  border-top:1px solid var(--line);padding-bottom:var(--safe);z-index:20}
+.tabbar .in{max-width:560px;margin:0 auto;display:flex}
+.tabbar button{flex:1;border:0;background:transparent;padding:9px 0 10px;font-size:11px;color:#9AA1AD;
+  display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
+.tabbar button svg{width:22px;height:22px;stroke:#9AA1AD;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabbar button.on{color:var(--brand);font-weight:600}
+.tabbar button.on svg{stroke:var(--brand)}
+.toast{position:fixed;left:50%;bottom:calc(88px + var(--safe));transform:translate(-50%,16px);background:rgba(17,24,39,.92);
+  color:#fff;padding:10px 18px;border-radius:99px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:30;max-width:80%}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.empty{color:var(--sub);font-size:13px}
+</style>
+</head>
+<body>
+<div id="app" class="app"></div>
+
+<nav class="tabbar"><div class="in">
+  <button data-tab="today" onclick="go('today')">
+    <svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg>打卡
+  </button>
+  <button data-tab="plan" onclick="go('plan')">
+    <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>计划
+  </button>
+  <button data-tab="stats" onclick="go('stats')">
+    <svg viewBox="0 0 24 24"><path d="M5 19V9M12 19V5M19 19v-7"/></svg>统计
+  </button>
+  <button data-tab="me" onclick="go('me')">
+    <svg viewBox="0 0 24 24"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg>设置
+  </button>
+</div></nav>
+<div class="toast" id="toast"></div>
+
+<script>
+const DATA = {"plan": {"start": "2026-11-30", "end": "2027-03-31", "days": [{"date": "2026-11-30", "wd": "周一", "week": "W1", "phase": "阶段一 编程零基础", "theme": "装环境，跑通第一个程序", "course": "黑马 P1–P5", "mins": 71, "hours": 3, "task": "装 Python 3.12 + PyCharm 社区版；照着敲第一个 print；把报错原文抄进笔记", "out": "环境截图 + hello.py"}, {"date": "2026-12-01", "wd": "周二", "week": "W1", "phase": "阶段一 编程零基础", "theme": "编辑器与程序结构", "course": "黑马 P6–P8", "mins": 38, "hours": 3, "task": "新建项目，写 3 个 print，故意改错 3 次，读懂报错在说什么", "out": "3 条报错笔记"}, {"date": "2026-12-02", "wd": "周三", "week": "W1", "phase": "阶段一 编程零基础", "theme": "变量、类型、命名", "course": "黑马 P9–P13", "mins": 73, "hours": 3, "task": "20 行练习：变量交换、类型转换、f-string 输出", "out": "practice_01.py"}, {"date": "2026-12-03", "wd": "周四", "week": "W1", "phase": "阶段一 编程零基础", "theme": "字符串与输入输出", "course": "黑马 P14–P17", "mins": 64, "hours": 3, "task": "写「保费试算器 v1」：输入年龄、保额，输出保费", "out": "保费试算器 v1"}, {"date": "2026-12-04", "wd": "周五", "week": "W1", "phase": "阶段一 编程零基础", "theme": "四类运算符", "course": "黑马 P18–P21", "mins": 53, "hours": 3, "task": "30 道运算练习；给试算器加折扣、取整、千分位", "out": "试算器 v1.1"}, {"date": "2026-12-05", "wd": "周六", "week": "W1", "phase": "阶段一 编程零基础", "theme": "条件判断", "course": "黑马 P22–P27", "mins": 109, "hours": 6, "task": "写「投保资格判断器」：年龄 + 职业 + 健康告知三条件", "out": "资格判断器"}, {"date": "2026-12-06", "wd": "周日", "week": "W1", "phase": "阶段一 编程零基础", "theme": "循环入门 + 周复盘", "course": "黑马 P28–P29", "mins": 22, "hours": 4, "task": "while 循环 10 题；把本周 3 个程序传 GitHub，写第一篇笔记", "out": "GitHub 仓库 + 笔记 1"}, {"date": "2026-12-07", "wd": "周一", "week": "W2", "phase": "阶段一 编程零基础", "theme": "for 循环与 range", "course": "黑马 P30–P32", "mins": 48, "hours": 3, "task": "九九乘法表、1–100 求和、求最大值（不许用 max）", "out": "3 个循环练习"}, {"date": "2026-12-08", "wd": "周二", "week": "W2", "phase": "阶段一 编程零基础", "theme": "嵌套循环与跳出", "course": "黑马 P33–P35", "mins": 48, "hours": 3, "task": "猜数字游戏；跟着写一遍冒泡排序，再默写一遍", "out": "小游戏 + 排序"}, {"date": "2026-12-09", "wd": "周三", "week": "W2", "phase": "阶段一 编程零基础", "theme": "列表：增删改查与切片", "course": "黑马 P36–P42", "mins": 98, "hours": 3, "task": "20 道列表题：去重、排序、取前 N 个、反转", "out": "list_practice.py"}, {"date": "2026-12-10", "wd": "周四", "week": "W2", "phase": "阶段一 编程零基础", "theme": "练习日（不看视频）", "course": "— 复习日", "mins": 0, "hours": 3, "task": "把前两周所有代码不看原文件重写一遍，写不出来的标红", "out": "重写版 + 卡点清单"}, {"date": "2026-12-11", "wd": "周五", "week": "W2", "phase": "阶段一 编程零基础", "theme": "字符串与元组", "course": "黑马 P43–P49", "mins": 104, "hours": 3, "task": "解析一段保单文本，提取金额与日期（用 split / 切片 / 正则先不用）", "out": "文本解析脚本"}, {"date": "2026-12-12", "wd": "周六", "week": "W2", "phase": "阶段一 编程零基础", "theme": "项目：保单清单管理", "course": "— 项目日", "mins": 0, "hours": 6, "task": "用列表存字典，做增删改查 + 按保费排序", "out": "保单清单 v1"}, {"date": "2026-12-13", "wd": "周日", "week": "W2", "phase": "阶段一 编程零基础", "theme": "周复盘", "course": "— 复盘", "mins": 0, "hours": 4, "task": "整理本周卡点，写笔记 2：列表最容易错的地方", "out": "笔记 2"}, {"date": "2026-12-14", "wd": "周一", "week": "W3", "phase": "阶段一 编程零基础", "theme": "集合与字典基础", "course": "黑马 P50–P53", "mins": 78, "hours": 3, "task": "统计一段文本里每个词出现的次数（字典计数）", "out": "词频统计"}, {"date": "2026-12-15", "wd": "周二", "week": "W3", "phase": "阶段一 编程零基础", "theme": "字典案例 + 容器总结", "course": "黑马 P54–P56", "mins": 46, "hours": 3, "task": "把保单清单改成「保单号 → 保单信息」的字典结构", "out": "保单字典版"}, {"date": "2026-12-16", "wd": "周三", "week": "W3", "phase": "阶段一 编程零基础", "theme": "函数基础", "course": "黑马 P57–P62", "mins": 79, "hours": 3, "task": "把保单清单拆成 5 个函数：增、删、改、查、打印", "out": "函数版 v2"}, {"date": "2026-12-17", "wd": "周四", "week": "W3", "phase": "阶段一 编程零基础", "theme": "练习日（不看视频）", "course": "— 练习日", "mins": 0, "hours": 3, "task": "20 道函数题：参数、返回值、嵌套调用", "out": "function_practice.py"}, {"date": "2026-12-18", "wd": "周五", "week": "W3", "phase": "阶段一 编程零基础", "theme": "函数进阶", "course": "黑马 P63–P66", "mins": 71, "hours": 3, "task": "作用域、默认参数、不定长参数各写 2 个例子", "out": "进阶练习"}, {"date": "2026-12-19", "wd": "周六", "week": "W3", "phase": "阶段一 编程零基础", "theme": "项目：重构保单清单", "course": "— 项目日", "mins": 0, "hours": 6, "task": "用函数重构，主程序不超过 30 行", "out": "保单清单 v2"}, {"date": "2026-12-20", "wd": "周日", "week": "W3", "phase": "阶段一 编程零基础", "theme": "周复盘", "course": "— 复盘", "mins": 0, "hours": 4, "task": "笔记 3：什么时候该抽函数；整理代码目录", "out": "笔记 3"}, {"date": "2026-12-21", "wd": "周一", "week": "W4", "phase": "阶段一 编程零基础", "theme": "传参方式与 lambda", "course": "黑马 P67–P70", "mins": 78, "hours": 3, "task": "写 3 个排序：按保费、按日期、按姓名（sorted + key）", "out": "排序练习"}, {"date": "2026-12-22", "wd": "周二", "week": "W4", "phase": "阶段一 编程零基础", "theme": "类型注解", "course": "黑马 P71–P72", "mins": 30, "hours": 3, "task": "给保单清单的每个函数加类型注解", "out": "带注解的代码"}, {"date": "2026-12-23", "wd": "周三", "week": "W4", "phase": "阶段一 编程零基础", "theme": "模块与包", "course": "黑马 P73–P76", "mins": 78, "hours": 3, "task": "把代码拆成 models.py / storage.py / main.py", "out": "三文件项目"}, {"date": "2026-12-24", "wd": "周四", "week": "W4", "phase": "阶段一 编程零基础", "theme": "练习：拆模块", "course": "— 练习日", "mins": 0, "hours": 3, "task": "自己再拆一个包 utils/，放 3 个工具函数", "out": "包结构"}, {"date": "2026-12-25", "wd": "周五", "week": "W4", "phase": "阶段一 编程零基础", "theme": "综合：命令行版 v3", "course": "— 项目日", "mins": 0, "hours": 3, "task": "加命令行菜单（while + input），支持 5 个操作", "out": "保单管理 v3"}, {"date": "2026-12-26", "wd": "周六", "week": "W4", "phase": "阶段一 编程零基础", "theme": "项目续 + README", "course": "— 项目日", "mins": 0, "hours": 6, "task": "写 README：怎么装、怎么跑、有什么功能", "out": "README 初版"}, {"date": "2026-12-27", "wd": "周日", "week": "W4", "phase": "阶段一 编程零基础", "theme": "周复盘", "course": "— 复盘", "mins": 0, "hours": 4, "task": "笔记 4：模块化之后，改一个功能要动几个文件", "out": "笔记 4"}, {"date": "2026-12-28", "wd": "周一", "week": "W5", "phase": "阶段一 编程零基础", "theme": "类与对象", "course": "黑马 P77–P80", "mins": 75, "hours": 3, "task": "把「保单」写成一个类：属性 + 方法", "out": "Policy 类"}, {"date": "2026-12-29", "wd": "周二", "week": "W5", "phase": "阶段一 编程零基础", "theme": "属性、魔法方法与案例", "course": "黑马 P81–P85", "mins": 70, "hours": 3, "task": "给类加 __init__、__str__；写「客户」类，和保单关联", "out": "两个类"}, {"date": "2026-12-30", "wd": "周三", "week": "W5", "phase": "阶段一 编程零基础", "theme": "异常处理", "course": "黑马 P86–P87", "mins": 47, "hours": 3, "task": "给输入加 try/except，输错不崩", "out": "健壮版 v3.1"}, {"date": "2026-12-31", "wd": "周四", "week": "W5", "phase": "阶段一 编程零基础", "theme": "练习：加异常与日志", "course": "— 练习日", "mins": 0, "hours": 3, "task": "所有 input 都要校验；错误写进 error.log", "out": "带日志的版本"}, {"date": "2027-01-01", "wd": "周五", "week": "W5", "phase": "阶段一 编程零基础", "theme": "复习 + 代码体检", "course": "— 复习日", "mins": 0, "hours": 3, "task": "通读自己的代码，标出重复 3 次以上的片段", "out": "坏味道清单"}, {"date": "2027-01-02", "wd": "周六", "week": "W5", "phase": "阶段一 编程零基础", "theme": "项目：类重构", "course": "— 项目日", "mins": 0, "hours": 6, "task": "用类重写保单管理，去掉所有全局变量", "out": "OOP 版 v4"}, {"date": "2027-01-03", "wd": "周日", "week": "W5", "phase": "阶段一 编程零基础", "theme": "周复盘", "course": "— 复盘", "mins": 0, "hours": 4, "task": "笔记 5：类到底解决了什么问题（用自己代码举例）", "out": "笔记 5"}, {"date": "2027-01-04", "wd": "周一", "week": "W6", "phase": "阶段一 编程零基础", "theme": "缓冲日：补卡点", "course": "— 补漏", "mins": 0, "hours": 3, "task": "把前五周标红的卡点逐个补掉，补不完的写进待办", "out": "卡点清单清零"}, {"date": "2027-01-05", "wd": "周二", "week": "W6", "phase": "阶段一 编程零基础", "theme": "pandas 入门", "course": "黑马 P137–P141", "mins": 65, "hours": 3, "task": "读一个 Excel/CSV，看前 5 行、看列名、看统计量", "out": "能读出数据"}, {"date": "2027-01-06", "wd": "周三", "week": "W6", "phase": "阶段一 编程零基础", "theme": "读写与查询", "course": "黑马 P142–P144", "mins": 54, "hours": 3, "task": "按条件筛选（如保费 > 5000）、按列排序", "out": "筛选脚本"}, {"date": "2027-01-07", "wd": "周四", "week": "W6", "phase": "阶段一 编程零基础", "theme": "清洗、排序、分组", "course": "黑马 P145–P147", "mins": 68, "hours": 3, "task": "按险种分组统计保费总额与件数", "out": "分组统计"}, {"date": "2027-01-08", "wd": "周五", "week": "W6", "phase": "阶段一 编程零基础", "theme": "图表：柱状/饼图/趋势", "course": "黑马 P148–P151", "mins": 87, "hours": 3, "task": "用同一份保单数据画 3 张图，标好标题与单位", "out": "3 张图"}, {"date": "2027-01-09", "wd": "周六", "week": "W6", "phase": "阶段一 编程零基础", "theme": "小项目：数据报表", "course": "— 项目日", "mins": 0, "hours": 6, "task": "输出 3 张图（柱状/饼图/趋势），存成图片", "out": "保单数据报表"}, {"date": "2027-01-10", "wd": "周日", "week": "W6", "phase": "阶段一 编程零基础", "theme": "复盘 + 作品 README", "course": "— 复盘", "mins": 0, "hours": 4, "task": "把报表项目写成第二个作品，配图 + 结论", "out": "作品 2"}, {"date": "2027-01-11", "wd": "周一", "week": "W7", "phase": "阶段二 大模型应用", "theme": "AI 应用全景与本地部署", "course": "黑马 P88–P90", "mins": 35, "hours": 3, "task": "装 Ollama，本地跑一个 7B 模型，问它 3 个问题", "out": "本地模型跑通"}, {"date": "2027-01-12", "wd": "周二", "week": "W7", "phase": "阶段二 大模型应用", "theme": "DeepSeek API 与网络基础", "course": "黑马 P91–P94", "mins": 63, "hours": 3, "task": "申请 API Key，用 Apifox 发第一个请求", "out": "第一个 API 调用"}, {"date": "2027-01-13", "wd": "周三", "week": "W7", "phase": "阶段二 大模型应用", "theme": "会话记忆与代码调用", "course": "黑马 P95–P98", "mins": 74, "hours": 3, "task": "用 Python 调通 API，打印完整响应 JSON", "out": "call_llm.py"}, {"date": "2027-01-14", "wd": "周四", "week": "W7", "phase": "阶段二 大模型应用", "theme": "提示词工程", "course": "黑马 P99–P99", "mins": 14, "hours": 3, "task": "写 5 个提示词模板：摘要、抽取、分类、改写、问答", "out": "prompts.py"}, {"date": "2027-01-15", "wd": "周五", "week": "W7", "phase": "阶段二 大模型应用", "theme": "CLI 聊天 + 成本记录", "course": "— 练习日", "mins": 0, "hours": 3, "task": "做一个命令行聊天，记录每次 token 数与花费", "out": "cli_chat.py"}, {"date": "2027-01-16", "wd": "周六", "week": "W7", "phase": "阶段二 大模型应用", "theme": "吴恩达 Prompt 课 L1–L5", "course": "吴恩达《ChatGPT Prompt Engineering》L1–L5（约 45 分钟）", "mins": 45, "hours": 6, "task": "跟着课里的例子改写成中文场景（保险条款摘要）", "out": "5 个改写模板"}, {"date": "2027-01-17", "wd": "周日", "week": "W7", "phase": "阶段二 大模型应用", "theme": "吴恩达 Prompt 课 L6–L9", "course": "吴恩达《ChatGPT Prompt Engineering》L6–L9（约 45 分钟）", "mins": 45, "hours": 4, "task": "做「条款摘要 + 要点抽取」小工具", "out": "小工具 + 复盘"}, {"date": "2027-01-18", "wd": "周一", "week": "W8", "phase": "阶段二 大模型应用", "theme": "Streamlit 入门", "course": "黑马 P100–P102", "mins": 58, "hours": 3, "task": "跑通 Hello World，改页面标题与布局", "out": "第一个网页"}, {"date": "2027-01-19", "wd": "周二", "week": "W8", "phase": "阶段二 大模型应用", "theme": "界面布局与消息展示", "course": "黑马 P103–P106", "mins": 64, "hours": 3, "task": "做出聊天界面：输入框 + 消息气泡", "out": "聊天界面"}, {"date": "2027-01-20", "wd": "周三", "week": "W8", "phase": "阶段二 大模型应用", "theme": "流式输出", "course": "黑马 P107–P109", "mins": 60, "hours": 3, "task": "让回复一个字一个字出现", "out": "流式聊天"}, {"date": "2027-01-21", "wd": "周四", "week": "W8", "phase": "阶段二 大模型应用", "theme": "会话管理（上）", "course": "黑马 P110–P113", "mins": 76, "hours": 3, "task": "把对话存成 JSON 文件", "out": "会话存储"}, {"date": "2027-01-22", "wd": "周五", "week": "W8", "phase": "阶段二 大模型应用", "theme": "会话管理（下）", "course": "黑马 P114–P117", "mins": 76, "hours": 3, "task": "新建、列表、加载、删除会话", "out": "完整会话功能"}, {"date": "2027-01-23", "wd": "周六", "week": "W8", "phase": "阶段二 大模型应用", "theme": "功能优化", "course": "黑马 P118–P119", "mins": 37, "hours": 6, "task": "加清空、复制、错误提示；换模型对比效果", "out": "作品 3 v1"}, {"date": "2027-01-24", "wd": "周日", "week": "W8", "phase": "阶段二 大模型应用", "theme": "部署 + 录 demo", "course": "— 项目日", "mins": 0, "hours": 4, "task": "本地跑通 + 录 2 分钟演示视频 + 写 README", "out": "作品 3 可演示"}, {"date": "2027-01-25", "wd": "周一", "week": "W9", "phase": "阶段二 大模型应用", "theme": "错误处理与边界", "course": "— 项目日", "mins": 0, "hours": 3, "task": "API 超时、余额不足、输入超长，各测一遍并处理", "out": "健壮版"}, {"date": "2027-01-26", "wd": "周二", "week": "W9", "phase": "阶段二 大模型应用", "theme": "多模型对比", "course": "— 练习日", "mins": 0, "hours": 3, "task": "同一问题分别问 DeepSeek / Qwen / 本地模型，记录质量与耗时", "out": "对比表"}, {"date": "2027-01-27", "wd": "周三", "week": "W9", "phase": "阶段二 大模型应用", "theme": "README 与架构图", "course": "— 项目日", "mins": 0, "hours": 3, "task": "画一张架构图：前端 → API → 模型", "out": "架构图"}, {"date": "2027-01-28", "wd": "周四", "week": "W9", "phase": "阶段二 大模型应用", "theme": "写技术博客", "course": "— 输出日", "mins": 0, "hours": 3, "task": "《零基础用 3 周做出一个 AI 对话应用》", "out": "博客 1"}, {"date": "2027-01-29", "wd": "周五", "week": "W9", "phase": "阶段二 大模型应用", "theme": "小工具：条款摘要", "course": "— 练习日", "mins": 0, "hours": 3, "task": "上传条款 PDF，自动抽 5 条要点（纯 API，先不做检索）", "out": "小工具"}, {"date": "2027-01-30", "wd": "周六", "week": "W9", "phase": "阶段二 大模型应用", "theme": "工具完善", "course": "— 项目日", "mins": 0, "hours": 6, "task": "加导出 Word / 复制按钮", "out": "工具 v2"}, {"date": "2027-01-31", "wd": "周日", "week": "W9", "phase": "阶段二 大模型应用", "theme": "阶段复盘", "course": "— 复盘", "mins": 0, "hours": 4, "task": "三个作品过一遍：哪个最能讲、哪个最弱", "out": "复盘 + 下一阶段计划"}, {"date": "2027-02-01", "wd": "周一", "week": "W10", "phase": "阶段三 后端与工程", "theme": "封装", "course": "黑马 P159–P162", "mins": 53, "hours": 3, "task": "把模型调用封装成一个类 LLMClient", "out": "LLMClient 类"}, {"date": "2027-02-02", "wd": "周二", "week": "W10", "phase": "阶段三 后端与工程", "theme": "继承与重写", "course": "黑马 P163–P166", "mins": 48, "hours": 3, "task": "写 DeepSeekClient / QwenClient 继承基类", "out": "多模型类"}, {"date": "2027-02-03", "wd": "周三", "week": "W10", "phase": "阶段三 后端与工程", "theme": "多态与鸭子类型", "course": "黑马 P167–P170", "mins": 60, "hours": 3, "task": "用同一个接口切换模型，不改业务代码", "out": "可切换架构"}, {"date": "2027-02-04", "wd": "周四", "week": "W10", "phase": "阶段三 后端与工程", "theme": "案例实现", "course": "黑马 P171–P172", "mins": 32, "hours": 3, "task": "跑通课程里的完整案例，理解分层", "out": "案例跑通"}, {"date": "2027-02-05", "wd": "周五", "week": "W10", "phase": "阶段三 后端与工程", "theme": "练习：抽象基类", "course": "— 练习日", "mins": 0, "hours": 3, "task": "用 ABC 定义接口，强制子类实现 chat()", "out": "接口设计"}, {"date": "2027-02-06", "wd": "周六", "week": "W10", "phase": "阶段三 后端与工程", "theme": "重构自己的项目", "course": "— 项目日", "mins": 0, "hours": 6, "task": "把作品 3 的模型调用换成 LLMClient", "out": "重构版"}, {"date": "2027-02-07", "wd": "周日", "week": "W10", "phase": "阶段三 后端与工程", "theme": "周复盘", "course": "— 复盘", "mins": 0, "hours": 4, "task": "笔记 6：为什么大项目一定要分层", "out": "笔记 6"}, {"date": "2027-02-08", "wd": "周一", "week": "W11", "phase": "阶段三 后端与工程", "theme": "Web 与 FastAPI 入门", "course": "黑马 P173–P174", "mins": 41, "hours": 3, "task": "起一个服务，写 /health 和 /chat 两个接口", "out": "第一个 API 服务"}, {"date": "2027-02-09", "wd": "周二", "week": "W11", "phase": "阶段三 后端与工程", "theme": "项目结构与规范", "course": "黑马 P175–P177", "mins": 70, "hours": 3, "task": "按课程结构分目录：api / service / model", "out": "规范项目"}, {"date": "2027-02-10", "wd": "周三", "week": "W11", "phase": "阶段三 后端与工程", "theme": "与 AI 交互（分析）", "course": "黑马 P178–P179", "mins": 56, "hours": 3, "task": "读懂课程的会话设计，画出时序图", "out": "时序图"}, {"date": "2027-02-11", "wd": "周四", "week": "W11", "phase": "阶段三 后端与工程", "theme": "完整实现", "course": "黑马 P180–P184", "mins": 60, "hours": 3, "task": "跑通完整项目：新建、列表、加载、删除、日志、异常", "out": "完整服务"}, {"date": "2027-02-12", "wd": "周五", "week": "W11", "phase": "阶段三 后端与工程", "theme": "给自己的项目包 API", "course": "— 项目日", "mins": 0, "hours": 3, "task": "把作品 3 改造成 FastAPI + Streamlit 前端", "out": "前后端分离"}, {"date": "2027-02-13", "wd": "周六", "week": "W11", "phase": "阶段三 后端与工程", "theme": "Docker 打包", "course": "— 练习日", "mins": 0, "hours": 6, "task": "写 Dockerfile，docker compose up 一键起", "out": "容器化"}, {"date": "2027-02-14", "wd": "周日", "week": "W11", "phase": "阶段三 后端与工程", "theme": "周复盘", "course": "— 复盘", "mins": 0, "hours": 4, "task": "部署到一台云服务器（学生机即可）", "out": "线上地址"}, {"date": "2027-02-15", "wd": "周一", "week": "W12", "phase": "阶段四 RAG 知识库", "theme": "RAG 全景", "course": "吴恩达《LangChain: Chat with Your Data》L1–L2（约 30 分钟）", "mins": 30, "hours": 3, "task": "画一张 RAG 流程图：解析→切分→向量→检索→生成", "out": "流程图"}, {"date": "2027-02-16", "wd": "周二", "week": "W12", "phase": "阶段四 RAG 知识库", "theme": "LangChain RAG 教程", "course": "文档：python.langchain.com → Tutorials → RAG", "mins": 40, "hours": 3, "task": "跑通官方最小 RAG 例子（3 个文档）", "out": "最小 RAG"}, {"date": "2027-02-17", "wd": "周三", "week": "W12", "phase": "阶段四 RAG 知识库", "theme": "文档解析", "course": "文档：PyMuPDF 快速开始", "mins": 30, "hours": 3, "task": "解析一份保险条款 PDF，保留页码与标题", "out": "解析器"}, {"date": "2027-02-18", "wd": "周四", "week": "W12", "phase": "阶段四 RAG 知识库", "theme": "切分实验", "course": "— 练习日", "mins": 0, "hours": 3, "task": "同一份文档用 3 种切分参数，比较检索结果", "out": "切分对比"}, {"date": "2027-02-19", "wd": "周五", "week": "W12", "phase": "阶段四 RAG 知识库", "theme": "Embedding 与建库", "course": "文档：Qdrant Quickstart", "mins": 40, "hours": 3, "task": "把切好的块写入 Qdrant，带 metadata", "out": "向量库"}, {"date": "2027-02-20", "wd": "周六", "week": "W12", "phase": "阶段四 RAG 知识库", "theme": "检索跑通", "course": "— 项目日", "mins": 0, "hours": 6, "task": "输入问题，返回 top5 片段 + 相似度", "out": "检索 demo"}, {"date": "2027-02-21", "wd": "周日", "week": "W12", "phase": "阶段四 RAG 知识库", "theme": "周复盘", "course": "— 复盘", "mins": 0, "hours": 4, "task": "笔记 7：切分为什么决定 RAG 上限", "out": "笔记 7"}, {"date": "2027-02-22", "wd": "周一", "week": "W13", "phase": "阶段四 RAG 知识库", "theme": "混合检索", "course": "文档：LangChain Retrievers / BM25", "mins": 40, "hours": 3, "task": "BM25 + 向量，两路结果合并", "out": "混合检索"}, {"date": "2027-02-23", "wd": "周二", "week": "W13", "phase": "阶段四 RAG 知识库", "theme": "查询改写", "course": "— 练习日", "mins": 0, "hours": 3, "task": "口语化问题改写成检索式；加 HyDE 试一次", "out": "改写模块"}, {"date": "2027-02-24", "wd": "周三", "week": "W13", "phase": "阶段四 RAG 知识库", "theme": "上下文组装与引用", "course": "— 项目日", "mins": 0, "hours": 3, "task": "给每个片段编号，让模型回答时带 [1][2]", "out": "带引用的回答"}, {"date": "2027-02-25", "wd": "周四", "week": "W13", "phase": "阶段四 RAG 知识库", "theme": "拒答与幻觉控制", "course": "— 练习日", "mins": 0, "hours": 3, "task": "资料里没有的，必须回答「未找到依据」", "out": "拒答逻辑"}, {"date": "2027-02-26", "wd": "周五", "week": "W13", "phase": "阶段四 RAG 知识库", "theme": "建评测集", "course": "— 项目日", "mins": 0, "hours": 3, "task": "20 条问题 + 标准答案 + 应命中的段落", "out": "eval_set"}, {"date": "2027-02-27", "wd": "周六", "week": "W13", "phase": "阶段四 RAG 知识库", "theme": "调优", "course": "— 项目日", "mins": 0, "hours": 6, "task": "按 badcase 改切分/检索/prompt，记录前后对比", "out": "调优记录"}, {"date": "2027-02-28", "wd": "周日", "week": "W13", "phase": "阶段四 RAG 知识库", "theme": "周复盘", "course": "— 复盘", "mins": 0, "hours": 4, "task": "笔记 8：RAG 的 5 个常见失败原因", "out": "笔记 8"}, {"date": "2027-03-01", "wd": "周一", "week": "W14", "phase": "阶段四 RAG 知识库", "theme": "立项", "course": "— 项目日", "mins": 0, "hours": 3, "task": "确定范围：3 份条款、50 个问题、目标用户是谁", "out": "项目文档"}, {"date": "2027-03-02", "wd": "周二", "week": "W14", "phase": "阶段四 RAG 知识库", "theme": "数据准备", "course": "— 项目日", "mins": 0, "hours": 3, "task": "收集并解析 3 份真实条款，人工核对 10 处", "out": "干净语料"}, {"date": "2027-03-03", "wd": "周三", "week": "W14", "phase": "阶段四 RAG 知识库", "theme": "索引与检索", "course": "— 项目日", "mins": 0, "hours": 3, "task": "建库、调参、记录指标", "out": "检索指标"}, {"date": "2027-03-04", "wd": "周四", "week": "W14", "phase": "阶段四 RAG 知识库", "theme": "回答与引用", "course": "— 项目日", "mins": 0, "hours": 3, "task": "输出「结论 + 依据条款 + 页码」", "out": "可用回答"}, {"date": "2027-03-05", "wd": "周五", "week": "W14", "phase": "阶段四 RAG 知识库", "theme": "前端", "course": "— 项目日", "mins": 0, "hours": 3, "task": "Streamlit 界面：上传文档、提问、看依据", "out": "可演示"}, {"date": "2027-03-06", "wd": "周六", "week": "W14", "phase": "阶段四 RAG 知识库", "theme": "评测报告", "course": "— 项目日", "mins": 0, "hours": 6, "task": "1 页：20 条测试、准确率、失败案例", "out": "评测报告"}, {"date": "2027-03-07", "wd": "周日", "week": "W14", "phase": "阶段四 RAG 知识库", "theme": "demo + 博客", "course": "— 输出日", "mins": 0, "hours": 4, "task": "录 3 分钟视频，写《我用 RAG 做了一个条款问答》", "out": "作品 4 + 博客 2"}, {"date": "2027-03-08", "wd": "周一", "week": "W15", "phase": "阶段五 Agent 入门", "theme": "模型、提示词、解析", "course": "吴恩达《LangChain for LLM Application Development》L1（约 20 分钟）", "mins": 20, "hours": 3, "task": "跑通：模型调用 + 输出解析成 JSON", "out": "解析跑通"}, {"date": "2027-03-09", "wd": "周二", "week": "W15", "phase": "阶段五 Agent 入门", "theme": "记忆", "course": "吴恩达 L2（约 20 分钟）", "mins": 20, "hours": 3, "task": "给聊天加短期记忆 + 摘要压缩", "out": "记忆模块"}, {"date": "2027-03-10", "wd": "周三", "week": "W15", "phase": "阶段五 Agent 入门", "theme": "链与问答", "course": "吴恩达 L3–L4（约 30 分钟）", "mins": 30, "hours": 3, "task": "把 RAG 串成一条链", "out": "链式 RAG"}, {"date": "2027-03-11", "wd": "周四", "week": "W15", "phase": "阶段五 Agent 入门", "theme": "评估与代理", "course": "吴恩达 L5–L6（约 30 分钟）", "mins": 30, "hours": 3, "task": "跑通课里的 Agent 例子，读懂 ReAct 循环", "out": "Agent 例子"}, {"date": "2027-03-12", "wd": "周五", "week": "W15", "phase": "阶段五 Agent 入门", "theme": "手写 ReAct", "course": "— 练习日", "mins": 0, "hours": 3, "task": "不用框架，200 行内实现「思考-调工具-再思考」", "out": "手写 Agent"}, {"date": "2027-03-13", "wd": "周六", "week": "W15", "phase": "阶段五 Agent 入门", "theme": "工具设计", "course": "— 项目日", "mins": 0, "hours": 6, "task": "设计 3 个工具：查条款、算保费、生成材料清单", "out": "3 个工具"}, {"date": "2027-03-14", "wd": "周日", "week": "W15", "phase": "阶段五 Agent 入门", "theme": "周复盘", "course": "— 复盘", "mins": 0, "hours": 4, "task": "笔记 9：Agent 什么时候不如一条固定流程", "out": "笔记 9"}, {"date": "2027-03-15", "wd": "周一", "week": "W16", "phase": "阶段五 Agent 入门", "theme": "多步工作流", "course": "— 项目日", "mins": 0, "hours": 3, "task": "把 3 个工具串成流程：判断险种→查条款→算赔付→出清单", "out": "工作流"}, {"date": "2027-03-16", "wd": "周二", "week": "W16", "phase": "阶段五 Agent 入门", "theme": "人在回路", "course": "— 项目日", "mins": 0, "hours": 3, "task": "关键步骤要人工确认，拒绝后可回退", "out": "审批节点"}, {"date": "2027-03-17", "wd": "周三", "week": "W16", "phase": "阶段五 Agent 入门", "theme": "评估", "course": "— 项目日", "mins": 0, "hours": 3, "task": "10 个真实场景，记录成功率与步数", "out": "评估表"}, {"date": "2027-03-18", "wd": "周四", "week": "W16", "phase": "阶段五 Agent 入门", "theme": "MCP 概念", "course": "文档：modelcontextprotocol.io → Introduction", "mins": 30, "hours": 3, "task": "读懂 Host/Client/Server 三者关系", "out": "概念笔记"}, {"date": "2027-03-19", "wd": "周五", "week": "W16", "phase": "阶段五 Agent 入门", "theme": "写一个最小 MCP Server", "course": "文档：MCP → Quickstart（Python）", "mins": 40, "hours": 3, "task": "把一个本地脚本包成 MCP 工具", "out": "mcp server"}, {"date": "2027-03-20", "wd": "周六", "week": "W16", "phase": "阶段五 Agent 入门", "theme": "接入客户端", "course": "— 练习日", "mins": 0, "hours": 6, "task": "在 Claude Code / Cursor / DSH 里挂载并调用", "out": "接入成功"}, {"date": "2027-03-21", "wd": "周日", "week": "W16", "phase": "阶段五 Agent 入门", "theme": "复盘 + 阶段验收", "course": "— 复盘", "mins": 0, "hours": 4, "task": "5 个作品过一遍，排出简历顺序", "out": "作品清单"}, {"date": "2027-03-22", "wd": "周一", "week": "W17", "phase": "阶段六 求职冲刺", "theme": "作品集整理", "course": "— 项目日", "mins": 0, "hours": 3, "task": "5 个作品 → 一个入口页（README 索引 + 演示视频）", "out": "作品集"}, {"date": "2027-03-23", "wd": "周二", "week": "W17", "phase": "阶段六 求职冲刺", "theme": "简历 v1", "course": "— 项目日", "mins": 0, "hours": 3, "task": "突出「保险业务 + AI 落地」；每条写数字", "out": "简历 v1"}, {"date": "2027-03-24", "wd": "周三", "week": "W17", "phase": "阶段六 求职冲刺", "theme": "STAR 故事", "course": "— 练习日", "mins": 0, "hours": 3, "task": "准备 5 个故事：难点、取舍、踩坑、协作、复盘", "out": "故事卡"}, {"date": "2027-03-25", "wd": "周四", "week": "W17", "phase": "阶段六 求职冲刺", "theme": "八股 30 问", "course": "— 练习日", "mins": 0, "hours": 3, "task": "Python / API / RAG / Agent 各 8 题，写成问答卡", "out": "问答卡"}, {"date": "2027-03-26", "wd": "周五", "week": "W17", "phase": "阶段六 求职冲刺", "theme": "项目讲解稿", "course": "— 练习日", "mins": 0, "hours": 3, "task": "3 分钟版 + 10 分钟版 + 白板画架构", "out": "讲解稿"}, {"date": "2027-03-27", "wd": "周六", "week": "W17", "phase": "阶段六 求职冲刺", "theme": "模拟面试", "course": "— 练习日", "mins": 0, "hours": 6, "task": "找人或用 AI 扮演面试官，全程录像", "out": "录像 + 复盘"}, {"date": "2027-03-28", "wd": "周日", "week": "W17", "phase": "阶段六 求职冲刺", "theme": "投递第一批", "course": "— 项目日", "mins": 0, "hours": 4, "task": "10 家：保险科技 / 保险系 IT / AI 应用初创", "out": "投递记录"}, {"date": "2027-03-29", "wd": "周一", "week": "W18", "phase": "阶段六 求职冲刺", "theme": "面试 / 复盘", "course": "— 面试", "mins": 0, "hours": 3, "task": "当天复盘：问了什么、答砸什么、下次怎么答", "out": "复盘记录"}, {"date": "2027-03-30", "wd": "周二", "week": "W18", "phase": "阶段六 求职冲刺", "theme": "面试 / 复盘", "course": "— 面试", "mins": 0, "hours": 3, "task": "同上，重点补最弱的一块", "out": "复盘记录"}, {"date": "2027-03-31", "wd": "周三", "week": "W18", "phase": "阶段六 求职冲刺", "theme": "月度总结", "course": "— 复盘", "mins": 0, "hours": 3, "task": "122 天总结：达成项、差距项、入职前补齐清单", "out": "总结"}]}, "weeks": [{"w": "W1", "range": "11/30–12/06", "phase": "阶段一 编程零基础", "theme": "装环境，写出第一行代码", "course": "P1–P5、P6–P8、P9–P13、P14–P17、P18–P21、P22–P27、P28–P29", "output": "3 个能跑的小程序 + GitHub 仓库", "accept": "能独立写出 30 行以内、带输入输出的程序；看到报错不慌", "hours": 25}, {"w": "W2", "range": "12/07–12/13", "phase": "阶段一 编程零基础", "theme": "循环 + 列表", "course": "P30–P32、P33–P35、P36–P42、P43–P49", "output": "保单清单 v1 + 文本解析脚本", "accept": "能不看资料写出列表的增删改查；能拆开一段文本取出字段", "hours": 25}, {"w": "W3", "range": "12/14–12/20", "phase": "阶段一 编程零基础", "theme": "字典、集合与函数", "course": "P50–P53、P54–P56、P57–P62、P63–P66", "output": "保单清单 v2（函数版）", "accept": "能说清「为什么抽函数」，代码从 200 行降到 120 行", "hours": 25}, {"w": "W4", "range": "12/21–12/27", "phase": "阶段一 编程零基础", "theme": "函数进阶、类型注解、模块与包", "course": "P67–P70、P71–P72、P73–P76", "output": "命令行保单管理 v3（多文件 + README）", "accept": "别人按 README 能在自己电脑上跑起来", "hours": 25}, {"w": "W5", "range": "12/28–01/03", "phase": "阶段一 编程零基础", "theme": "面向对象与异常处理", "course": "P77–P80、P81–P85、P86–P87", "output": "OOP 版保单管理 v4", "accept": "能讲清「类」和「函数」的区别，并举自己代码里的例子", "hours": 25}, {"w": "W6", "range": "01/04–01/10", "phase": "阶段一 编程零基础", "theme": "数据分析 + 缓冲 + 第一个作品", "course": "P137–P141、P142–P144、P145–P147、P148–P151", "output": "保单数据统计报表（作品 2）", "accept": "能对任意一份表格说清「怎么读、怎么筛、怎么统计」", "hours": 25}, {"w": "W7", "range": "01/11–01/17", "phase": "阶段二 大模型应用", "theme": "大模型 API 与提示词工程", "course": "P88–P90、P91–P94、P95–P98、P99–P99", "output": "命令行聊天 + 条款摘要小工具", "accept": "能说清 token、上下文、温度分别影响什么；能算出一次对话多少钱", "hours": 25}, {"w": "W8", "range": "01/18–01/24", "phase": "阶段二 大模型应用", "theme": "Streamlit：做出第一个能演示的产品", "course": "P100–P102、P103–P106、P107–P109、P110–P113、P114–P117、P118–P119", "output": "AI 对话助手（作品 3，可演示）", "accept": "发给朋友，他能自己打开用；有 2 分钟 demo 视频", "hours": 25}, {"w": "W9", "range": "01/25–01/31", "phase": "阶段二 大模型应用", "theme": "作品打磨 + 换模型 + 复盘", "course": "—", "output": "3 个作品 + 1 篇博客", "accept": "能在 3 分钟内讲清任意一个作品的技术链路", "hours": 25}, {"w": "W10", "range": "02/01–02/07", "phase": "阶段三 后端与工程", "theme": "面向对象进阶：读懂别人的代码（春节周）", "course": "P159–P162、P163–P166、P167–P170、P171–P172", "output": "可切换模型的 LLMClient 封装", "accept": "换模型只改一行配置，业务代码不动", "hours": 25}, {"w": "W11", "range": "02/08–02/14", "phase": "阶段三 后端与工程", "theme": "FastAPI + Docker：把作品变成服务", "course": "P173–P174、P175–P177、P178–P179、P180–P184", "output": "可访问的 API 服务 + 容器化", "accept": "别人用 curl 能调通你的接口；重启机器能自动起来", "hours": 25}, {"w": "W12", "range": "02/15–02/21", "phase": "阶段四 RAG 知识库", "theme": "RAG 原理 + 文档解析 + 向量库", "course": "—", "output": "能检索的最小 RAG", "accept": "问条款里的问题，能返回相关段落（哪怕答得不好）", "hours": 25}, {"w": "W13", "range": "02/22–02/28", "phase": "阶段四 RAG 知识库", "theme": "检索质量与幻觉控制", "course": "—", "output": "带引用、会拒答的 RAG", "accept": "20 条评测里，答对 ≥14 条，答错能说清为什么", "hours": 25}, {"w": "W14", "range": "03/01–03/07", "phase": "阶段四 RAG 知识库", "theme": "项目：保险条款问答（作品 4）", "course": "—", "output": "保险条款问答（作品 4）", "accept": "能答对 70% 以上，答错时不瞎编", "hours": 25}, {"w": "W15", "range": "03/08–03/14", "phase": "阶段五 Agent 入门", "theme": "Agent 原理与工具调用", "course": "—", "output": "手写 ReAct + 3 个工具", "accept": "Agent 能自己决定调哪个工具，失败时给出可读错误", "hours": 25}, {"w": "W16", "range": "03/15–03/21", "phase": "阶段五 Agent 入门", "theme": "项目：理赔材料助手（作品 5）+ MCP 概念", "course": "—", "output": "理赔材料助手（作品 5）+ MCP 入门", "accept": "10 个场景成功率 ≥60%，能说清 Agent 的 3 种失败模式", "hours": 25}, {"w": "W17", "range": "03/22–03/28", "phase": "阶段六 求职冲刺", "theme": "简历、作品集、面试准备", "course": "—", "output": "简历 + 作品集 + 30 张问答卡", "accept": "3 分钟讲清任一项目；被追问 3 层不崩", "hours": 25}, {"w": "W18", "range": "03/29–03/31", "phase": "阶段六 求职冲刺", "theme": "面试、复盘、补齐", "course": "—", "output": "总结 + 入职前计划", "accept": "能明确说出「我还差什么、怎么补、补多久」", "hours": 9}], "courses": [{"name": "黑马《Python+AI 零基础入门到大神》", "platform": "B 站", "size": "185 集 / 约 51.6 小时", "use": "P1–P119、P137–P151、P159–P184（160 集，约 44 小时）", "why": "唯一主线课：从装环境到 FastAPI 项目，一门课打通语法与大模型应用", "url": "https://www.bilibili.com/video/BV1sHU9BmEne"}, {"name": "吴恩达《ChatGPT Prompt Engineering for Developers》", "platform": "DeepLearning.AI", "size": "9 集 / 约 1.5 小时", "use": "全 9 集（第 3 周看）", "why": "提示词原则、迭代、摘要、推理、问答机器人", "url": "https://www.deeplearning.ai/short-courses/"}, {"name": "吴恩达《LangChain for LLM Application Development》", "platform": "DeepLearning.AI", "size": "6 模块 / 约 1.5 小时", "use": "全 6 模块（第 15 周看）", "why": "模型/提示词/解析、记忆、链、问答、评估、代理", "url": "https://www.deeplearning.ai/short-courses/"}, {"name": "吴恩达《LangChain: Chat with Your Data》", "platform": "DeepLearning.AI", "size": "9 集 / 约 1.5 小时", "use": "全 9 集（第 12 周看）", "why": "文档加载、切分、向量库、检索、问答", "url": "https://www.deeplearning.ai/short-courses/"}, {"name": "廖雪峰 Python 教程", "platform": "网站", "size": "约 40 节", "use": "卡住时按章节查", "why": "文字版备查，比视频精确", "url": "https://www.liaoxuefeng.com/"}, {"name": "DeepSeek API 文档", "platform": "官网", "size": "—", "use": "常用：对话、流式、计费", "why": "实际调模型用的接口文档", "url": "https://api-docs.deepseek.com/zh-cn/"}, {"name": "LangChain RAG 教程", "platform": "官网", "size": "—", "use": "Tutorials → RAG", "why": "最小可运行 RAG 例子", "url": "https://python.langchain.com/docs/tutorials/rag/"}, {"name": "Qdrant 快速开始", "platform": "官网", "size": "—", "use": "Quickstart", "why": "向量库建库、写入、检索", "url": "https://qdrant.tech/documentation/quickstart/"}, {"name": "FastAPI 中文文档", "platform": "官网", "size": "—", "use": "教程 → 用户指南前 10 节", "why": "接口、参数校验、依赖注入", "url": "https://fastapi.tiangolo.com/zh/"}, {"name": "MCP 官方文档", "platform": "官网", "size": "—", "use": "Introduction + Quickstart", "why": "了解 Host/Client/Server，写一个最小工具", "url": "https://modelcontextprotocol.io/"}, {"name": "Python 官方教程（中文）", "platform": "官网", "size": "—", "use": "第 3–9 章", "why": "查语法、查标准库", "url": "https://docs.python.org/zh-cn/3/tutorial/"}, {"name": "GitHub", "platform": "网站", "size": "—", "use": "建仓库、传代码", "why": "作品集与 commit 记录", "url": "https://github.com/"}], "phases": [{"name": "阶段一 编程零基础", "weeks": "W1–W6", "what": "Python 语法、函数、类、异常、pandas", "course": "黑马 P1–P87、P137–P151", "out": "3 个小程序 + 报表", "hours": "150"}, {"name": "阶段二 大模型应用", "weeks": "W7–W9", "what": "API 调用、提示词、Streamlit 产品", "course": "黑马 P88–P119 + 吴恩达 Prompt 9 集", "out": "AI 对话助手", "hours": "75"}, {"name": "阶段三 后端与工程", "weeks": "W10–W11", "what": "面向对象进阶、FastAPI、Docker", "course": "黑马 P159–P184", "out": "可访问的 API 服务", "hours": "50"}, {"name": "阶段四 RAG 知识库", "weeks": "W12–W14", "what": "解析、切分、向量库、检索、评估", "course": "吴恩达 Chat with Your Data + 文档", "out": "条款问答（作品 4）", "hours": "75"}, {"name": "阶段五 Agent 入门", "weeks": "W15–W16", "what": "工具调用、ReAct、工作流、MCP 概念", "course": "吴恩达 LangChain 6 模块 + 文档", "out": "理赔助手（作品 5）", "hours": "50"}, {"name": "阶段六 求职冲刺", "weeks": "W17–W18", "what": "作品集、简历、八股、模拟面试", "course": "—", "out": "简历 + 面试", "hours": "34"}]};
+const DAYS = DATA.plan.days;
+const TOTAL = DAYS.length;
+const KEY = 'ai122.web.v1';
+
+const pad = n => (n < 10 ? '0' + n : '' + n);
+const fmt = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const short = s => s.slice(5).replace('-', '/');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+let DB = (() => {
+  try { const raw = localStorage.getItem(KEY); if (raw) return JSON.parse(raw); } catch (e) {}
+  return {};
+})();
+DB.checks = DB.checks || {};
+DB.settings = Object.assign({ binId: '', key: '', auto: true, dismissed: '' }, DB.settings || {});
+let sync = { state: 'idle', msg: '' };
+let tab = 'today';
+{ const h = (location.hash || '').replace('#',''); if (['today','plan','stats','me'].indexOf(h) >= 0) tab = h; }
+let _pushTimer = null;
+
+function save() { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { toast('本机存储失败（可能满了）'); } }
+function toast(m) {
+  const t = document.getElementById('toast');
+  t.textContent = m; t.classList.add('show');
+  clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 1700);
+}
+function rec(date) { const r = DB.checks[date]; return { v: !!(r && r.v), c: !!(r && r.c), t: (r && r.t) || 0 }; }
+function isDone(date) { const r = rec(date); return r.v && r.c; }
+function today() { return fmt(new Date()); }
+
+function toggle(date, k) {
+  const r = rec(date);
+  r[k] = r[k] ? 0 : 1; r.t = Date.now();
+  DB.checks[date] = { v: r.v ? 1 : 0, c: r.c ? 1 : 0, t: r.t };
+  save(); render(); scheduleSync();
+  if (r.v && r.c) toast('这天完成了 👍');
+}
+
+function streak() {
+  const t = today();
+  let i = DAYS.findIndex(d => d.date === t);
+  if (i < 0) { if (t < DAYS[0].date) return 0; i = TOTAL - 1; }
+  else if (!isDone(DAYS[i].date)) i -= 1;
+  let n = 0;
+  while (i >= 0 && isDone(DAYS[i].date)) { n++; i--; }
+  return n;
+}
+function doneCount() { return DAYS.filter(d => isDone(d.date)).length; }
+function lateDays() { const t = today(); return DAYS.filter(d => d.date < t && !isDone(d.date)); }
+
+/* ---------- 视图 ---------- */
+function dayCard(d, opts) {
+  const r = rec(d.date);
+  const tag = opts.today ? '<span class="tag today">今天</span>' : '';
+  return `<div class="card">
+    <div class="dayhead"><div class="daydate">${short(d.date)} ${d.wd} · ${d.week}</div>${tag}</div>
+    <div class="theme">${esc(d.theme)}</div>
+    <div class="phase">${esc(d.phase)}</div>
+    <div class="row"><div class="k">看</div><div class="v">${esc(d.course)}${d.mins ? '（' + d.mins + ' 分钟）' : ''}</div></div>
+    <div class="row"><div class="k">动手</div><div class="v">${esc(d.task)}</div></div>
+    <div class="row"><div class="k">产出</div><div class="v">${esc(d.out)}</div></div>
+    <div class="checks">
+      <div class="chk ${r.v ? 'on' : ''}" onclick="toggle('${d.date}','v')"><i class="dot">${r.v ? '✓' : ''}</i>看视频</div>
+      <div class="chk ${r.c ? 'on' : ''}" onclick="toggle('${d.date}','c')"><i class="dot">${r.c ? '✓' : ''}</i>敲代码</div>
+    </div>
+  </div>`;
+}
+function miniRow(d) {
+  const r = rec(d.date);
+  return `<div class="mk">
+    <div class="dt">${short(d.date)} ${d.wd}</div>
+    <div class="th">${esc(d.theme)}</div>
+    <div class="mini">
+      <div class="b ${r.v ? 'on' : ''}" onclick="toggle('${d.date}','v')">${r.v ? '✓ ' : ''}看视频</div>
+      <div class="b ${r.c ? 'on' : ''}" onclick="toggle('${d.date}','c')">${r.c ? '✓ ' : ''}敲代码</div>
+    </div>
+  </div>`;
+}
+
+function viewToday() {
+  const t = today();
+  const idx = DAYS.findIndex(d => d.date === t);
+  const done = doneCount();
+  const pct = Math.round(done / TOTAL * 1000) / 10;
+  const late = lateDays();
+  const st = streak();
+  const now = new Date();
+  let h = `<div class="hero">
+    <div class="brand">AI 应用工程师 · 零基础</div>
+    <h1>122 天打卡</h1>
+    <div class="stat"><div>第 <b>${idx >= 0 ? idx + 1 : (t < DAYS[0].date ? 0 : TOTAL)}</b> / ${TOTAL} 天</div><div>连续 <b>${st}</b> 天</div></div>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <div class="hint">已完成 ${done} 天 · ${pct}%${late.length ? ' · 待补 ' + late.length + ' 天' : (idx >= 0 ? ' · 没有欠账' : '')}</div>
+  </div>`;
+
+  const needRemind = idx >= 0 && !isDone(t) && now.getHours() >= 20 && DB.settings.dismissed !== t;
+  if (needRemind) {
+    h += `<div class="remind"><div>已经 ${pad(now.getHours())}:${pad(now.getMinutes())} 了，今天还没打卡。<b>看视频</b>和<b>敲代码</b>各勾一下就完成。</div>
+      <button onclick="dismiss()">不再提示</button></div>`;
+  }
+
+  if (t < DAYS[0].date) {
+    const diff = Math.round((new Date(DAYS[0].date) - new Date(t)) / 86400000);
+    h += `<div class="remind" style="background:#EEF4FF;border-color:#D6E2F8;color:#1F3864">还没开始 · 距开始还有 ${diff} 天，先看看第一天要做什么</div>`;
+    h += `<section>${dayCard(DAYS[0], {})}</section>`;
+    return h;
+  }
+  if (idx < 0) {
+    return h + `<section><div class="card"><div class="theme">122 天已经走完</div>
+      <div class="phase">完成 ${done} 天 / ${TOTAL} 天</div>
+      <div class="empty">没走完也没关系，习惯留下来了就值。</div></div></section>`;
+  }
+
+  if (late.length) {
+    h += `<section class="card" style="border:1px solid #FBD5D5">
+      <div class="mk-title">待补<span>${late.length} 天</span></div>
+      ${late.slice(0, 8).map(miniRow).join('')}
+      ${late.length > 8 ? `<div class="empty" style="padding-top:8px">还有 ${late.length - 8} 天，慢慢补</div>` : ''}
+    </section>`;
+  }
+
+  h += `<section>${dayCard(DAYS[idx], { today: true })}</section>`;
+  if (DAYS[idx + 1]) {
+    const n = DAYS[idx + 1];
+    h += `<div class="next">明天：<b>${esc(n.theme)}</b> · ${esc(n.course)}${n.mins ? '（' + n.mins + ' 分钟）' : ''}</div>`;
+  }
+  return h;
+}
+
+function viewPlan() {
+  let h = `<div class="hero"><h1>计划</h1><div class="hint">6 个阶段 · 18 周 · 122 天，视频约 51 小时</div></div>`;
+  const groups = {};
+  DATA.weeks.forEach(w => { (groups[w.phase] = groups[w.phase] || []).push(w); });
+  Object.keys(groups).forEach((ph, i) => {
+    const ws = groups[ph];
+    h += `<section class="card"><div class="plan-ph">
+      <h3>${esc(ph)}</h3>
+      <div class="sub">${ws[0].w}–${ws[ws.length - 1].w} · 共 ${ws.reduce((a, b) => a + (b.hours || 0), 0)} 小时</div>
+      ${ws.map(w => `<div class="wk">
+        <div class="l1"><span class="w">${w.w}</span><span class="t">${esc(w.theme)}</span></div>
+        <div class="l2">看：${esc(w.course)}</div>
+        <div class="l3">${esc(w.range)} · 产出：${esc(w.output)}</div>
+      </div>`).join('')}
+    </div></section>`;
+  });
+
+  h += `<section class="card"><div class="plan-ph"><h3>课程清单</h3><div class="sub">点开直接跳转</div>
+    ${DATA.courses.map(c => `<a class="link" href="${c.url}" target="_blank" rel="noopener">
+      <div class="n">${esc(c.name)}</div>
+      <div class="m">${esc(c.platform)} · ${esc(c.size)}</div>
+      <div class="m">${esc(c.why)}</div>
+    </a>`).join('')}
+  </div></section>`;
+  return h;
+}
+
+function viewStats() {
+  const done = doneCount();
+  const late = lateDays().length;
+  const st = streak();
+  const pct = Math.round(done / TOTAL * 1000) / 10;
+
+  const byWeek = {};
+  DAYS.forEach(d => { const k = d.week; byWeek[k] = byWeek[k] || { total: 0, done: 0 }; byWeek[k].total++; if (isDone(d.date)) byWeek[k].done++; });
+  const wkKeys = Object.keys(byWeek).sort((a, b) => parseInt(a.slice(1)) - parseInt(b.slice(1)));
+  const t = today();
+  const nowWeek = (DAYS.find(d => d.date === t) || {}).week;
+
+  let bars = '';
+  let labels = '';
+  wkKeys.forEach(k => {
+    const v = byWeek[k];
+    const hgt = Math.round(v.done / v.total * 100);
+    const cls = k === nowWeek ? 'now' : (v.done > 0 ? 'on' : '');
+    bars += `<div class="b ${cls}"><i style="height:${Math.max(3, hgt)}%"></i></div>`;
+    labels += `<span>${k.slice(1)}</span>`;
+  });
+
+  const start = Math.max(0, DAYS.findIndex(d => d.date === t) - 13);
+  const slice = DAYS.slice(start, start + 14);
+  const heat = slice.map(d => {
+    const r = rec(d.date);
+    const cls = (r.v && r.c) ? 'ok' : ((r.v || r.c) ? 'part' : (d.date < t ? 'miss' : ''));
+    return `<i class="${cls}" title="${d.date}"></i>`;
+  }).join('');
+
+  return `<div class="hero"><h1>统计</h1><div class="hint">数据存在本机${DB.settings.binId ? '，已开启云同步' : ''}</div></div>
+    <div class="bignum">
+      <div class="n"><em>${done}</em><span>已完成 / ${TOTAL}</span></div>
+      <div class="n"><em>${st}</em><span>连续天数</span></div>
+      <div class="n"><em>${late}</em><span>待补天数</span></div>
+    </div>
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:baseline">
+        <div style="font-size:15px;font-weight:700">每周完成 · 本周 ${byWeek[nowWeek] ? byWeek[nowWeek].done : 0}/7</div>
+        <div class="hint">${pct}%</div>
+      </div>
+      <div class="bars">${bars}</div>
+      <div class="bars-lab">${labels}</div>
+    </section>
+    <section class="card">
+      <div style="font-size:15px;font-weight:700;margin-bottom:4px">最近 14 天</div>
+      <div class="hint" style="margin-bottom:8px">绿=完成 · 橙=只勾了一项 · 红=落下 · 灰=未到</div>
+      <div class="heat">${heat}</div>
+    </section>
+    <section class="card">
+      <div style="font-size:13px;color:var(--sub);line-height:1.8">
+        完成率说明：以「看视频 + 敲代码都勾」才算一天完成；只勾一项算待补。<br>
+        连续天数：从今天往回数，断一天归零。
+      </div>
+    </section>`;
+}
+
+function viewMe() {
+  const s = DB.settings;
+  const st = sync.state === 'ok' ? `<div class="state ok">${esc(sync.msg || '已连接')}</div>`
+    : sync.state === 'err' ? `<div class="state err">${esc(sync.msg)}</div>`
+    : sync.state === 'busy' ? `<div class="state">正在同步…</div>` : '';
+  return `<div class="hero"><h1>设置</h1><div class="hint">云同步是可选的，不填也能正常打卡</div></div>
+
+  <section class="card">
+    <div style="font-size:15px;font-weight:700;margin-bottom:10px">云同步（jsonbin.io）</div>
+    <div class="field"><label>Bin ID</label><input id="f-bin" value="${esc(s.binId)}" placeholder="例如 674a1b2c3d4e5f6789012345" autocomplete="off"></div>
+    <div class="field"><label>Master Key</label><input id="f-key" value="${esc(s.key)}" placeholder="$2a$10$..." autocomplete="off"></div>
+    <div class="btns">
+      <button class="btn pri" onclick="saveCfg()">保存并同步</button>
+      <button class="btn" onclick="testCfg()">测试连接</button>
+      <button class="btn" onclick="pullOnly()">从云端拉取</button>
+    </div>
+    ${st}
+    <div class="note">在这两个设备上填同一个 Bin ID 和 Key，就会共用一份数据。换手机只填这两项，记录自动回来。</div>
+  </section>
+
+  <section class="card">
+    <div style="font-size:15px;font-weight:700;margin-bottom:10px">本机数据</div>
+    <div class="btns">
+      <button class="btn" onclick="doExport()">导出备份</button>
+      <button class="btn" onclick="doImport()">导入备份</button>
+      <button class="btn dan" onclick="doClear()">清空记录</button>
+    </div>
+    <div class="note">数据默认存在这台设备的浏览器里。换设备、清缓存前，先导出一份 JSON 存到微信收藏。</div>
+  </section>
+
+  <section class="card">
+    <div style="font-size:15px;font-weight:700;margin-bottom:10px">关于</div>
+    <div class="note" style="margin-top:0">
+      计划：2026-11-30 → 2027-03-31，共 122 天。<br>
+      完成标准：当天「看视频」和「敲代码」都勾上。<br>
+      每天 20:00 后如果还没打卡，首页会出现提醒条。<br>
+      旧版小程序的数据不会自动迁过来，以这份网页为准。
+    </div>
+  </section>`;
+}
+
+function render() {
+  const el = document.getElementById('app');
+  el.innerHTML = tab === 'today' ? viewToday() : tab === 'plan' ? viewPlan() : tab === 'stats' ? viewStats() : viewMe();
+  document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  const late = tab === 'today' ? lateDays().length : 0;
+  document.title = late ? `待补 ${late} · 122 天打卡` : '122 天打卡';
+}
+function go(t) { tab = t; try { history.replaceState(null, '', '#' + t); } catch (e) {} render(); window.scrollTo(0, 0); }
+function dismiss() { DB.settings.dismissed = today(); save(); render(); }
+
+/* ---------- 同步 ---------- */
+function mergeChecks(local, remote) {
+  const out = Object.assign({}, local);
+  Object.keys(remote || {}).forEach(k => {
+    const a = out[k], b = remote[k];
+    if (!a) { out[k] = b; return; }
+    if (((b && b.t) || 0) > ((a && a.t) || 0)) out[k] = b;
+  });
+  return out;
+}
+async function pull() {
+  const s = DB.settings;
+  if (!s.binId || !s.key) return false;
+  const r = await fetch(`https://api.jsonbin.io/v3/b/${s.binId}/latest`, { headers: { 'X-Master-Key': s.key } });
+  if (!r.ok) throw new Error('读取失败 HTTP ' + r.status);
+  const j = await r.json();
+  const remote = (j && j.record && j.record.checks) || {};
+  DB.checks = mergeChecks(DB.checks, remote);
+  save();
+  return true;
+}
+async function push() {
+  const s = DB.settings;
+  if (!s.binId || !s.key) return false;
+  const r = await fetch(`https://api.jsonbin.io/v3/b/${s.binId}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', 'X-Master-Key': s.key },
+    body: JSON.stringify({ checks: DB.checks, updatedAt: Date.now() })
+  });
+  if (!r.ok) throw new Error('保存失败 HTTP ' + r.status);
+  return true;
+}
+function scheduleSync() {
+  if (!DB.settings.auto) return;
+  const s = DB.settings;
+  if (!s.binId || !s.key) return;
+  clearTimeout(_pushTimer);
+  _pushTimer = setTimeout(async () => {
+    sync = { state: 'busy', msg: '' };
+    try { await push(); sync = { state: 'ok', msg: '已同步 · ' + new Date().toLocaleTimeString().slice(0, 5) }; }
+    catch (e) { sync = { state: 'err', msg: '同步失败：' + e.message + '（数据已存本机）' }; }
+    if (tab === 'me') render();
+  }, 1200);
+}
+async function saveCfg() {
+  DB.settings.binId = document.getElementById('f-bin').value.trim();
+  DB.settings.key = document.getElementById('f-key').value.trim();
+  save();
+  if (!DB.settings.binId || !DB.settings.key) { toast('两项都要填'); return; }
+  sync = { state: 'busy', msg: '' }; render();
+  try {
+    await pull();
+    await push();
+    sync = { state: 'ok', msg: '连接成功，数据已合并' };
+    toast('已同步');
+  } catch (e) {
+    sync = { state: 'err', msg: e.message + '（检查 Bin ID / Key 是否正确）' };
+  }
+  render();
+}
+async function testCfg() {
+  DB.settings.binId = document.getElementById('f-bin').value.trim();
+  DB.settings.key = document.getElementById('f-key').value.trim();
+  save();
+  sync = { state: 'busy', msg: '' }; render();
+  try {
+    const r = await fetch(`https://api.jsonbin.io/v3/b/${DB.settings.binId}/latest`, { headers: { 'X-Master-Key': DB.settings.key } });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    sync = { state: 'ok', msg: '连接正常' };
+  } catch (e) { sync = { state: 'err', msg: '连不上：' + e.message }; }
+  render();
+}
+async function pullOnly() {
+  sync = { state: 'busy', msg: '' }; render();
+  try { await pull(); render(); toast('已拉取云端数据'); }
+  catch (e) { sync = { state: 'err', msg: e.message }; render(); }
+}
+
+/* ---------- 备份 ---------- */
+function doExport() {
+  const blob = new Blob([JSON.stringify({ app: 'ai122', checks: DB.checks, exportedAt: new Date().toISOString() }, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'ai122-备份-' + today() + '.json';
+  a.click();
+  toast('已导出');
+}
+function doImport() {
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = '.json,application/json';
+  inp.onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      try {
+        const o = JSON.parse(rd.result);
+        if (!o.checks) throw new Error('文件里没有 checks');
+        DB.checks = mergeChecks(DB.checks, o.checks);
+        save(); render(); toast('已导入并合并');
+      } catch (err) { toast('文件不对：' + err.message); }
+    };
+    rd.readAsText(f);
+  };
+  inp.click();
+}
+function doClear() {
+  if (!confirm('确定清空本机所有打卡记录？建议先导出备份。')) return;
+  DB.checks = {}; save(); render(); toast('已清空');
+}
+
+/* ---------- 启动 ---------- */
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+render();
+if (DB.settings.binId && DB.settings.key) {
+  pull().then(() => { if (tab === 'today' || tab === 'stats') render(); }).catch(e => { sync = { state: 'err', msg: e.message }; });
+}
+setInterval(() => { if (tab === 'today') render(); }, 60000);
+</script>
+</body>
+</html>
