@@ -182,6 +182,7 @@ let tab = 'today';
 { const h = (location.hash || '').replace('#',''); if (['today','plan','stats','me'].indexOf(h) >= 0) tab = h; }
 let _pushTimer = null;
 const OPEN = new Set();
+let planInit = false;
 function markOpen(id, on) { if (on) OPEN.add(id); else OPEN.delete(id); }
 
 function save() { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { toast('本机存储失败（可能满了）'); } }
@@ -332,6 +333,11 @@ function viewToday() {
 
 function viewPlan() {
   const t = today();
+  if (!planInit) {
+    const cur = DAYS.find(d => d.date === t) || DAYS[0];
+    OPEN.add('w-' + cur.week);
+    planInit = true;
+  }
   const early = DAYS.filter(d => d.date > t && (rec(d.date).v || rec(d.date).c)).length;
   let h = `<div class="hero"><h1>计划</h1><div class="hint">6 个阶段 · 18 周 · 122 天 · 点周次展开，点某一天看详细</div></div>
     <div class="plan-tools">
@@ -349,8 +355,7 @@ function viewPlan() {
       ${ws.map(w => {
         const days = DAYS.filter(d => d.week === w.w);
         const doneN = days.filter(d => isDone(d.date)).length;
-        const isNow = days.some(d => d.date === t) || (t < DAYS[0].date && w.w === 'W1');
-        const open = (OPEN.has('w-' + w.w) || isNow) ? ' open' : '';
+        const open = OPEN.has('w-' + w.w) ? ' open' : '';
         return `<details class="wkd" id="w-${w.w}"${open} ontoggle="markOpen('w-${w.w}', this.open)">
           <summary><span class="w">${w.w}</span><span class="t">${esc(w.theme)}</span><span class="wt">${doneN}/${days.length} 天</span></summary>
           <div class="ddays">${days.map(d => dayRow(d, t)).join('')}</div>
