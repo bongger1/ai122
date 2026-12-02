@@ -114,35 +114,24 @@ section{margin-top:14px}
   color:#fff;padding:10px 18px;border-radius:99px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:30;max-width:80%}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .empty{color:var(--sub);font-size:13px}
-/* 计划浏览器 */
-.plan-tools{display:flex;gap:10px;margin-top:12px}
-.plan-tools .btn{flex:1;text-align:center;padding:10px 8px}
-details.wkd{background:var(--card);border-radius:16px;padding:0 14px;margin-top:12px;box-shadow:0 1px 2px rgba(16,24,40,.05),0 8px 24px -16px rgba(16,24,40,.18)}
-details.wkd>summary{list-style:none;cursor:pointer;padding:14px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-details.wkd>summary::-webkit-details-marker{display:none}
-details.wkd>summary .w{font-size:11px;color:var(--brand);background:#E8F1FF;border-radius:6px;padding:1px 6px;flex:0 0 auto}
-details.wkd>summary .t{font-size:14px;font-weight:700;flex:1;min-width:0}
-details.wkd>summary .wt{font-size:11px;color:var(--sub);flex:0 0 auto}
-details.wkd[open]>summary{border-bottom:1px dashed #EEF0F4}
-.ddays{padding:2px 0 8px}
-details.dd{border-bottom:1px dashed #EEF0F4}
-details.dd:last-child{border-bottom:none}
-details.dd>summary{list-style:none;cursor:pointer;padding:10px 0;display:flex;gap:8px;align-items:center}
-details.dd>summary::-webkit-details-marker{display:none}
-details.dd>summary .ddt{font-size:11px;color:var(--sub);font-variant-numeric:tabular-nums;flex:0 0 auto;width:76px}
-details.dd>summary .dth{font-size:13.5px;flex:1;min-width:0;line-height:1.35}
-details.dd>summary .dst{flex:0 0 auto;font-size:13px;color:#C9CED8;width:16px;text-align:center}
-details.dd>summary .dst.ok{color:var(--ok);font-weight:700}
-details.dd>summary .dst.part{color:#E39A4A}
-.dbody{padding:0 0 12px 0}
-.dbody .row{padding:7px 0}
-.dbody .checks{margin-top:10px}
-.tag.early{background:#FFF1E2;color:#B26A1B}
-.upnext .mk{cursor:pointer}
+.topbar{padding:14px 4px 0}
+.backbtn{border:0;background:transparent;color:var(--brand);font-size:15px;font-weight:600;padding:6px 2px}
+.sheet-mask{position:fixed;inset:0;background:rgba(17,24,39,.45);display:none;align-items:flex-end;z-index:40}
+.sheet-mask.on{display:flex}
+.sheet{width:100%;max-width:560px;margin:0 auto;background:#fff;border-radius:20px 20px 0 0;padding:20px 16px calc(20px + var(--safe))}
+.sheet-title{font-size:16px;font-weight:700;margin-bottom:4px}
+.sheet-sub{font-size:12px;color:var(--sub);margin-bottom:10px}
+.sheet-url{font-size:11px;color:#8A94A6;background:#F4F5F7;border-radius:8px;padding:8px 10px;word-break:break-all;margin-bottom:14px}
+.btn.wide{display:block;width:100%;text-align:center;margin-bottom:10px;padding:13px}
+.btn.ghost{color:var(--sub)}
 </style>
 </head>
 <body>
 <div id="app" class="app"></div>
+
+<div id="sheet" class="sheet-mask" onclick="closeSheet(event)">
+  <div class="sheet"><div id="sheet-body"></div></div>
+</div>
 
 <nav class="tabbar"><div class="in">
   <button data-tab="today" onclick="go('today')">
@@ -179,11 +168,16 @@ DB.checks = DB.checks || {};
 DB.settings = Object.assign({ binId: '', key: '', auto: true, dismissed: '' }, DB.settings || {});
 let sync = { state: 'idle', msg: '' };
 let tab = 'today';
-{ const h = (location.hash || '').replace('#',''); if (['today','plan','stats','me'].indexOf(h) >= 0) tab = h; }
+const TABS = ['today', 'plan', 'stats', 'me'];
+{ const h = (location.hash || '').replace('#',''); if (TABS.indexOf(h) >= 0) tab = h; }
+try { history.replaceState({ tab: tab }, '', '#' + tab); } catch (e) {}
+// 手机返回键：在应用内回退页签，而不是直接退出
+window.addEventListener('popstate', function (e) {
+  let t = (e.state && e.state.tab) || (location.hash || '').replace('#', '') || 'today';
+  if (TABS.indexOf(t) < 0) t = 'today';
+  tab = t; render(); window.scrollTo(0, 0);
+});
 let _pushTimer = null;
-const OPEN = new Set();
-let planInit = false;
-function markOpen(id, on) { if (on) OPEN.add(id); else OPEN.delete(id); }
 
 function save() { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { toast('本机存储失败（可能满了）'); } }
 function toast(m) {
@@ -244,51 +238,12 @@ function miniRow(d) {
   </div>`;
 }
 
-function dayRow(d, t) {
-  const r = rec(d.date);
-  const done = r.v && r.c;
-  const future = d.date > t;
-  const tag = d.date === t ? '<span class="tag today">今天</span>'
-    : (future && (r.v || r.c) ? '<span class="tag early">提前</span>' : '');
-  const st = done ? '<span class="dst ok">✓</span>' : ((r.v || r.c) ? '<span class="dst part">◐</span>' : '<span class="dst"></span>');
-  const open = OPEN.has('d-' + d.date) ? ' open' : '';
-  return `<details class="dd" id="d-${d.date}"${open} ontoggle="markOpen('d-${d.date}', this.open)">
-    <summary><span class="ddt">${short(d.date)} ${d.wd}</span><span class="dth">${esc(d.theme)} ${tag}</span>${st}</summary>
-    <div class="dbody">
-      <div class="row"><div class="k">看</div><div class="v">${esc(d.course)}${d.mins ? '（' + d.mins + ' 分钟）' : ''} · ${d.hours} 小时</div></div>
-      <div class="row"><div class="k">动手</div><div class="v">${esc(d.task)}</div></div>
-      <div class="row"><div class="k">产出</div><div class="v">${esc(d.out)}</div></div>
-      <div class="checks">
-        <div class="chk ${r.v ? 'on' : ''}" onclick="toggle('${d.date}','v')"><i class="dot">${r.v ? '✓' : ''}</i>看视频</div>
-        <div class="chk ${r.c ? 'on' : ''}" onclick="toggle('${d.date}','c')"><i class="dot">${r.c ? '✓' : ''}</i>敲代码</div>
-      </div>
-    </div>
-  </details>`;
-}
-
-function upcomingBlock(from, n) {
-  const list = DAYS.slice(from, from + n);
-  if (!list.length) return '';
-  return `<section class="card upnext">
-    <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:2px">
-      <div style="font-size:15px;font-weight:700">接下来</div>
-      <div class="hint">点开看完整任务，提前学也可以</div>
-    </div>
-    ${list.map(d => `<div class="mk" onclick="openDay('${d.date}')">
-      <div class="dt">${short(d.date)} ${d.wd} · ${d.week}</div>
-      <div class="th">${esc(d.theme)}</div>
-      <div class="hint">看：${esc(d.course)}${d.mins ? '（' + d.mins + ' 分钟）' : ''} · ${d.hours} 小时</div>
-    </div>`).join('')}
-  </section>`;
-}
-
 function viewToday() {
   const t = today();
   const idx = DAYS.findIndex(d => d.date === t);
   const done = doneCount();
   const pct = Math.round(done / TOTAL * 1000) / 10;
   const late = lateDays();
-  const early = DAYS.filter(d => d.date > t && (rec(d.date).v || rec(d.date).c)).length;
   const st = streak();
   const now = new Date();
   let h = `<div class="hero">
@@ -296,7 +251,7 @@ function viewToday() {
     <h1>122 天打卡</h1>
     <div class="stat"><div>第 <b>${idx >= 0 ? idx + 1 : (t < DAYS[0].date ? 0 : TOTAL)}</b> / ${TOTAL} 天</div><div>连续 <b>${st}</b> 天</div></div>
     <div class="bar"><i style="width:${pct}%"></i></div>
-    <div class="hint">已完成 ${done} 天 · ${pct}%${early ? '（含提前 ' + early + ' 天）' : ''}${late.length ? ' · 待补 ' + late.length + ' 天' : (idx >= 0 ? ' · 没有欠账' : '')}</div>
+    <div class="hint">已完成 ${done} 天 · ${pct}%${late.length ? ' · 待补 ' + late.length + ' 天' : (idx >= 0 ? ' · 没有欠账' : '')}</div>
   </div>`;
 
   const needRemind = idx >= 0 && !isDone(t) && now.getHours() >= 20 && DB.settings.dismissed !== t;
@@ -309,7 +264,6 @@ function viewToday() {
     const diff = Math.round((new Date(DAYS[0].date) - new Date(t)) / 86400000);
     h += `<div class="remind" style="background:#EEF4FF;border-color:#D6E2F8;color:#1F3864">还没开始 · 距开始还有 ${diff} 天，先看看第一天要做什么</div>`;
     h += `<section>${dayCard(DAYS[0], {})}</section>`;
-    h += upcomingBlock(1, 3);
     return h;
   }
   if (idx < 0) {
@@ -327,49 +281,36 @@ function viewToday() {
   }
 
   h += `<section>${dayCard(DAYS[idx], { today: true })}</section>`;
-  h += upcomingBlock(idx + 1, 3);
+  if (DAYS[idx + 1]) {
+    const n = DAYS[idx + 1];
+    h += `<div class="next">明天：<b>${esc(n.theme)}</b> · ${esc(n.course)}${n.mins ? '（' + n.mins + ' 分钟）' : ''}</div>`;
+  }
   return h;
 }
 
 function viewPlan() {
-  const t = today();
-  if (!planInit) {
-    const cur = DAYS.find(d => d.date === t) || DAYS[0];
-    OPEN.add('w-' + cur.week);
-    planInit = true;
-  }
-  const early = DAYS.filter(d => d.date > t && (rec(d.date).v || rec(d.date).c)).length;
-  let h = `<div class="hero"><h1>计划</h1><div class="hint">6 个阶段 · 18 周 · 122 天 · 点周次展开，点某一天看详细</div></div>
-    <div class="plan-tools">
-      <button class="btn pri" onclick="openDay('${t < DAYS[0].date ? DAYS[0].date : t}')">${t < DAYS[0].date ? '看第 1 天' : '回到今天'}</button>
-      ${t < DAYS[0].date ? '' : `<button class="btn" onclick="openDay('${DAYS[0].date}')">第 1 天</button>`}
-    </div>`;
-  if (early) h += `<div class="hint" style="margin-top:10px">已提前完成 ${early} 天</div>`;
+  let h = `<div class="hero"><h1>计划</h1><div class="hint">6 个阶段 · 18 周 · 122 天，视频约 51 小时</div></div>`;
   const groups = {};
   DATA.weeks.forEach(w => { (groups[w.phase] = groups[w.phase] || []).push(w); });
-  Object.keys(groups).forEach(ph => {
+  Object.keys(groups).forEach((ph, i) => {
     const ws = groups[ph];
     h += `<section class="card"><div class="plan-ph">
       <h3>${esc(ph)}</h3>
       <div class="sub">${ws[0].w}–${ws[ws.length - 1].w} · 共 ${ws.reduce((a, b) => a + (b.hours || 0), 0)} 小时</div>
-      ${ws.map(w => {
-        const days = DAYS.filter(d => d.week === w.w);
-        const doneN = days.filter(d => isDone(d.date)).length;
-        const open = OPEN.has('w-' + w.w) ? ' open' : '';
-        return `<details class="wkd" id="w-${w.w}"${open} ontoggle="markOpen('w-${w.w}', this.open)">
-          <summary><span class="w">${w.w}</span><span class="t">${esc(w.theme)}</span><span class="wt">${doneN}/${days.length} 天</span></summary>
-          <div class="ddays">${days.map(d => dayRow(d, t)).join('')}</div>
-        </details>`;
-      }).join('')}
+      ${ws.map(w => `<div class="wk">
+        <div class="l1"><span class="w">${w.w}</span><span class="t">${esc(w.theme)}</span></div>
+        <div class="l2">看：${esc(w.course)}</div>
+        <div class="l3">${esc(w.range)} · 产出：${esc(w.output)}</div>
+      </div>`).join('')}
     </div></section>`;
   });
 
-  h += `<section class="card"><div class="plan-ph"><h3>课程清单</h3><div class="sub">点开直接跳转</div>
-    ${DATA.courses.map(c => `<a class="link" href="${c.url}" target="_blank" rel="noopener">
+  h += `<section class="card"><div class="plan-ph"><h3>课程清单</h3><div class="sub">点一下：可复制链接，或在新窗口打开</div>
+    ${DATA.courses.map((c, i) => `<div class="link" onclick="openCourse(${i})">
       <div class="n">${esc(c.name)}</div>
       <div class="m">${esc(c.platform)} · ${esc(c.size)}</div>
       <div class="m">${esc(c.why)}</div>
-    </a>`).join('')}
+    </div>`).join('')}
   </div></section>`;
   return h;
 }
@@ -474,23 +415,59 @@ function viewMe() {
 
 function render() {
   const el = document.getElementById('app');
-  el.innerHTML = tab === 'today' ? viewToday() : tab === 'plan' ? viewPlan() : tab === 'stats' ? viewStats() : viewMe();
+  const bar = tab === 'today' ? '' : '<div class="topbar"><button class="backbtn" onclick="back()">‹ 返回</button></div>';
+  el.innerHTML = bar + (tab === 'today' ? viewToday() : tab === 'plan' ? viewPlan() : tab === 'stats' ? viewStats() : viewMe());
   document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   const late = tab === 'today' ? lateDays().length : 0;
   document.title = late ? `待补 ${late} · 122 天打卡` : '122 天打卡';
 }
-function go(t) { tab = t; try { history.replaceState(null, '', '#' + t); } catch (e) {} render(); window.scrollTo(0, 0); }
-function openDay(date) {
-  tab = 'plan';
-  try { history.replaceState(null, '', '#plan'); } catch (e) {}
-  OPEN.add('d-' + date);
-  const d = DAYS.find(x => x.date === date);
-  if (d) OPEN.add('w-' + d.week);
-  render();
-  setTimeout(() => {
-    const el = document.getElementById('d-' + date);
-    if (el) { el.open = true; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
-  }, 40);
+function go(t) {
+  if (t === tab) { window.scrollTo(0, 0); return; }
+  tab = t;
+  try { history.pushState({ tab: t }, '', '#' + t); } catch (e) {}
+  render(); window.scrollTo(0, 0);
+}
+function back() {
+  if (tab === 'today') return;
+  try { history.back(); } catch (e) { go('today'); }
+}
+function closeSheet(e) {
+  if (e && e.target && e.target.closest && e.target.closest('.sheet')) return;
+  const s = document.getElementById('sheet');
+  if (s) s.classList.remove('on');
+}
+function openCourse(i) {
+  const c = DATA.courses[i];
+  const el = document.getElementById('sheet-body');
+  el.innerHTML = '<div class="sheet-title">' + esc(c.name) + '</div>' +
+    '<div class="sheet-sub">' + esc(c.platform) + ' · ' + esc(c.size) + '</div>' +
+    '<div class="sheet-url">' + esc(c.url) + '</div>' +
+    '<button class="btn pri wide" onclick="copyLink(\'' + c.url + '\')">复制链接（最稳，粘到浏览器）</button>' +
+    '<button class="btn wide" onclick="openExternal(\'' + c.url + '\')">在新窗口打开</button>' +
+    '<button class="btn wide ghost" onclick="closeSheet()">取消</button>';
+  document.getElementById('sheet').classList.add('on');
+}
+function copyLink(url) {
+  const done = () => { closeSheet(); toast('链接已复制，去浏览器粘贴打开'); };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(done).catch(() => fallbackCopy(url, done));
+  } else { fallbackCopy(url, done); }
+}
+function fallbackCopy(text, cb) {
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.top = '-100px'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) {}
+  document.body.removeChild(ta);
+  if (ok) cb(); else toast('复制失败，请长按链接手动选择');
+}
+function openExternal(url) {
+  closeSheet();
+  let w = null;
+  try { w = window.open(url, '_blank', 'noopener'); } catch (e) {}
+  if (!w) { location.href = url; return; }
+  toast('已在新窗口打开，回来时点左上角 × 或按返回键');
 }
 function dismiss() { DB.settings.dismissed = today(); save(); render(); }
 
