@@ -139,7 +139,7 @@ section{margin-top:14px}
 .wdrow:last-child{border-bottom:0}
 .wdd{font-size:11px;color:var(--sub);flex:0 0 74px}
 .wdt{font-size:13px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.wdx{color:#C9CED8}
+.wdx{color:#C9CED8;transition:transform .15s;display:inline-block}.wdrow.open .wdx{transform:rotate(90deg)}.wdday{padding:10px 0 12px;border-bottom:1px dashed #F2F4F7;animation:fadein .18s ease}@keyframes fadein{from{opacity:.3}to{opacity:1}}
 .arow{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #F4F5F7;cursor:pointer}
 .arow:active{background:#FAFBFC}
 .ad{font-size:11px;color:var(--sub);flex:0 0 46px}
@@ -180,8 +180,8 @@ const DATA = {"plan": {"start": "2026-11-30", "end": "2027-03-31", "days": [{"da
 const DAYS = DATA.plan.days;
 const TOTAL = DAYS.length;
 const KEY = 'ai122.web.v1';
-const APP_VER = '3';
-const BUILD_TIME = '2026-12-02 20:55';
+const APP_VER = '4';
+const BUILD_TIME = '2026-12-02 21:02';
 
 const pad = n => (n < 10 ? '0' + n : '' + n);
 const fmt = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -344,16 +344,39 @@ function goDay(date) {
   try { history.pushState({ tab: 'today', date: viewDate }, '', '#today'); } catch (e) {}
   render(); window.scrollTo(0, 0);
 }
+let openWeeks = {};
+let openDays = {};
 function toggleWeek(w) {
   const el = document.getElementById('wk-' + w);
   if (!el) return;
   el.hidden = !el.hidden;
+  openWeeks[w] = !el.hidden;
   const chev = document.getElementById('cv-' + w);
   if (chev) chev.textContent = el.hidden ? '▾' : '▴';
 }
+function toggleDay(date, scope) {
+  const id = 'dd-' + scope + '-' + date;
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.hidden = !el.hidden;
+  openDays[scope + ':' + date] = !el.hidden;
+  const row = el.previousElementSibling;
+  if (row && row.classList) row.classList.toggle('open', !el.hidden);
+}
+function dayDetail(d) {
+  const r = rec(d.date);
+  return '<div class="row"><div class="k">看</div><div class="v">' + esc(d.course) + (d.mins ? '（' + d.mins + ' 分钟）' : '') + '</div></div>' +
+    '<div class="row"><div class="k">动手</div><div class="v">' + esc(d.task) + '</div></div>' +
+    '<div class="row"><div class="k">产出</div><div class="v">' + esc(d.out) + '</div></div>' +
+    '<div class="mini" style="margin-top:10px">' +
+    '<div class="b ' + (r.v ? 'on' : '') + '" onclick="toggle(\'' + d.date + '\',\'v\')">' + (r.v ? '✓ ' : '') + '看视频</div>' +
+    '<div class="b ' + (r.c ? 'on' : '') + '" onclick="toggle(\'' + d.date + '\',\'c\')">' + (r.c ? '✓ ' : '') + '敲代码</div>' +
+    '<div class="b" style="margin-left:auto" onclick="goDay(\'' + d.date + '\')">打卡页打开 ›</div>' +
+    '</div>';
+}
 
 function viewPlan() {
-  let h = `<div class="hero"><h1>计划</h1><div class="hint">6 个阶段 · 18 周 · 122 天 · 点周标题展开 7 天</div></div>`;
+  let h = `<div class="hero"><h1>计划</h1><div class="hint">6 个阶段 · 18 周 · 122 天 · 点周标题展开，再点某天看详情</div></div>`;
   const groups = {};
   DATA.weeks.forEach(w => { (groups[w.phase] = groups[w.phase] || []).push(w); });
   Object.keys(groups).forEach((ph, i) => {
@@ -364,15 +387,16 @@ function viewPlan() {
       ${ws.map(w => {
         const wd = DAYS.filter(x => x.week === w.w);
         return `<div class="wk">
-        <div class="l1" onclick="toggleWeek('${w.w}')"><span class="w">${w.w}</span><span class="t">${esc(w.theme)}</span><span class="chev" id="cv-${w.w}">▾</span></div>
+        <div class="l1" onclick="toggleWeek('${w.w}')"><span class="w">${w.w}</span><span class="t">${esc(w.theme)}</span><span class="chev" id="cv-${w.w}">${openWeeks[w.w] ? '▴' : '▾'}</span></div>
         <div class="l2">看：${esc(w.course)}</div>
         <div class="l3">${esc(w.range)} · 产出：${esc(w.output)}</div>
-        <div class="wkdays" id="wk-${w.w}" hidden>
-          ${wd.map(x => `<div class="wdrow" onclick="goDay('${x.date}')">
+        <div class="wkdays" id="wk-${w.w}" ${openWeeks[w.w] ? '' : 'hidden'}>
+          ${wd.map(x => `<div class="wdrow ${openDays[w.w + ':' + x.date] ? 'open' : ''}" onclick="toggleDay('${x.date}','${w.w}')">
             <span class="wdd">${short(x.date)} ${x.wd}</span>
             <span class="wdt">${esc(x.theme)}</span>
             <span class="wdx">›</span>
-          </div>`).join('')}
+          </div>
+          <div class="wdday" id="dd-${w.w}-${x.date}" ${openDays[w.w + ':' + x.date] ? '' : 'hidden'}>${dayDetail(x)}</div>`).join('')}
         </div>
       </div>`;
       }).join('')}
@@ -394,11 +418,12 @@ function viewPlan() {
       if (r.v && r.c) { cls = 'ok'; txt = '完成'; }
       else if (r.v || r.c) { cls = 'part'; txt = '部分'; }
       if (x.date === today()) { cls = 'today'; txt = '今天'; }
-      return `<div class="arow" onclick="goDay('${x.date}')">
+      return `<div class="arow ${openDays['all:' + x.date] ? 'open' : ''}" onclick="toggleDay('${x.date}','all')">
         <span class="ad">${short(x.date)}</span>
         <span class="at">${esc(x.theme)}</span>
         <span class="as ${cls}">${txt}</span>
-      </div>`;
+      </div>
+      <div class="wdday" id="dd-all-${x.date}" ${openDays['all:' + x.date] ? '' : 'hidden'}>${dayDetail(x)}</div>`;
     }).join('')}</div>
   </div></section>`;
   return h;
