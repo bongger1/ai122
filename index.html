@@ -124,6 +124,32 @@ section{margin-top:14px}
 .sheet-url{font-size:11px;color:#8A94A6;background:#F4F5F7;border-radius:8px;padding:8px 10px;word-break:break-all;margin-bottom:14px}
 .btn.wide{display:block;width:100%;text-align:center;margin-bottom:10px;padding:13px}
 .btn.ghost{color:var(--sub)}
+.sheet-tip{font-size:12px;color:var(--sub);margin:-4px 0 12px;line-height:1.6}
+.daynav{display:flex;align-items:center;justify-content:space-between;margin-top:14px;background:#fff;border-radius:14px;padding:6px 8px;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+.navbtn{width:46px;height:44px;border:0;background:transparent;font-size:24px;color:var(--brand);line-height:1;border-radius:10px}
+.navbtn:active{background:#F1F3F7}
+.navbtn:disabled{opacity:.22}
+.navlabel{font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
+.viewing{margin-top:8px;font-size:13px;color:#8A4B12;background:#FFF4E8;border-radius:12px;padding:10px 12px;line-height:1.6}
+.viewing a{color:var(--brand);font-weight:700;text-decoration:underline}
+.wk .l1{cursor:pointer;align-items:center}
+.wk .chev{margin-left:auto;color:var(--sub);font-size:12px;padding-left:8px}
+.wkdays{margin-top:6px;border-left:2px solid #EEF0F4;padding-left:10px}
+.wdrow{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px dashed #F2F4F7;cursor:pointer}
+.wdrow:last-child{border-bottom:0}
+.wdd{font-size:11px;color:var(--sub);flex:0 0 74px}
+.wdt{font-size:13px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wdx{color:#C9CED8}
+.arow{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #F4F5F7;cursor:pointer}
+.arow:active{background:#FAFBFC}
+.ad{font-size:11px;color:var(--sub);flex:0 0 46px}
+.at{font-size:13px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.as{font-size:11px;padding:2px 7px;border-radius:99px;background:#F1F3F7;color:var(--sub)}
+.as.ok{background:#E7F7F0;color:#0EA371}
+.as.part{background:#FFF4E8;color:#C4711E}
+.as.today{background:#E8F1FF;color:#1F3864}
+.updatebar{position:fixed;left:0;right:0;top:0;z-index:50;background:#1F3864;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:10px 14px;font-size:13px}
+.updatebar button{border:0;background:#fff;color:#1F3864;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:600}
 </style>
 </head>
 <body>
@@ -154,6 +180,8 @@ const DATA = {"plan": {"start": "2026-11-30", "end": "2027-03-31", "days": [{"da
 const DAYS = DATA.plan.days;
 const TOTAL = DAYS.length;
 const KEY = 'ai122.web.v1';
+const APP_VER = '3';
+const BUILD_TIME = '2026-12-02 20:55';
 
 const pad = n => (n < 10 ? '0' + n : '' + n);
 const fmt = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -168,6 +196,7 @@ DB.checks = DB.checks || {};
 DB.settings = Object.assign({ binId: '', key: '', auto: true, dismissed: '' }, DB.settings || {});
 let sync = { state: 'idle', msg: '' };
 let tab = 'today';
+let viewDate = null;
 const TABS = ['today', 'plan', 'stats', 'me'];
 { const h = (location.hash || '').replace('#',''); if (TABS.indexOf(h) >= 0) tab = h; }
 try { history.replaceState({ tab: tab }, '', '#' + tab); } catch (e) {}
@@ -175,6 +204,7 @@ try { history.replaceState({ tab: tab }, '', '#' + tab); } catch (e) {}
 window.addEventListener('popstate', function (e) {
   let t = (e.state && e.state.tab) || (location.hash || '').replace('#', '') || 'today';
   if (TABS.indexOf(t) < 0) t = 'today';
+  viewDate = (e.state && e.state.date) || null;
   tab = t; render(); window.scrollTo(0, 0);
 });
 let _pushTimer = null;
@@ -240,39 +270,43 @@ function miniRow(d) {
 
 function viewToday() {
   const t = today();
-  const idx = DAYS.findIndex(d => d.date === t);
+  const todayIdx = DAYS.findIndex(d => d.date === t);
+  const cur = (viewDate && DAYS.some(x => x.date === viewDate)) ? viewDate : t;
+  const i = Math.max(0, Math.min(TOTAL - 1, DAYS.findIndex(d => d.date === cur)));
+  const d = DAYS[i];
   const done = doneCount();
   const pct = Math.round(done / TOTAL * 1000) / 10;
   const late = lateDays();
   const st = streak();
   const now = new Date();
+  const isToday = cur === t;
+  const isFuture = cur > t;
+
   let h = `<div class="hero">
     <div class="brand">AI 应用工程师 · 零基础</div>
     <h1>122 天打卡</h1>
-    <div class="stat"><div>第 <b>${idx >= 0 ? idx + 1 : (t < DAYS[0].date ? 0 : TOTAL)}</b> / ${TOTAL} 天</div><div>连续 <b>${st}</b> 天</div></div>
+    <div class="stat"><div>第 <b>${todayIdx >= 0 ? todayIdx + 1 : (t < DAYS[0].date ? 0 : TOTAL)}</b> / ${TOTAL} 天</div><div>连续 <b>${st}</b> 天</div></div>
     <div class="bar"><i style="width:${pct}%"></i></div>
-    <div class="hint">已完成 ${done} 天 · ${pct}%${late.length ? ' · 待补 ' + late.length + ' 天' : (idx >= 0 ? ' · 没有欠账' : '')}</div>
+    <div class="hint">已完成 ${done} 天 · ${pct}%${late.length ? ' · 待补 ' + late.length + ' 天' : (todayIdx >= 0 ? ' · 没有欠账' : '')}</div>
   </div>`;
 
-  const needRemind = idx >= 0 && !isDone(t) && now.getHours() >= 20 && DB.settings.dismissed !== t;
+  const needRemind = isToday && todayIdx >= 0 && !isDone(t) && now.getHours() >= 20 && DB.settings.dismissed !== t;
   if (needRemind) {
     h += `<div class="remind"><div>已经 ${pad(now.getHours())}:${pad(now.getMinutes())} 了，今天还没打卡。<b>看视频</b>和<b>敲代码</b>各勾一下就完成。</div>
       <button onclick="dismiss()">不再提示</button></div>`;
   }
 
-  if (t < DAYS[0].date) {
-    const diff = Math.round((new Date(DAYS[0].date) - new Date(t)) / 86400000);
-    h += `<div class="remind" style="background:#EEF4FF;border-color:#D6E2F8;color:#1F3864">还没开始 · 距开始还有 ${diff} 天，先看看第一天要做什么</div>`;
-    h += `<section>${dayCard(DAYS[0], {})}</section>`;
-    return h;
-  }
-  if (idx < 0) {
-    return h + `<section><div class="card"><div class="theme">122 天已经走完</div>
-      <div class="phase">完成 ${done} 天 / ${TOTAL} 天</div>
-      <div class="empty">没走完也没关系，习惯留下来了就值。</div></div></section>`;
+  h += `<div class="daynav">
+    <button class="navbtn" onclick="shiftDay(-1)" ${i === 0 ? 'disabled' : ''}>‹</button>
+    <div class="navlabel">${short(d.date)} ${d.wd} · 第 ${i + 1} 天${isToday ? ' · 今天' : ''}</div>
+    <button class="navbtn" onclick="shiftDay(1)" ${i === TOTAL - 1 ? 'disabled' : ''}>›</button>
+  </div>`;
+
+  if (!isToday) {
+    h += `<div class="viewing">正在看${isFuture ? '后面' : '前面'}这一天（${isFuture ? '可以提前学，也可以提前勾' : '可以回看或补勾'}）· <a onclick="goToday()">回到今天</a></div>`;
   }
 
-  if (late.length) {
+  if (isToday && late.length) {
     h += `<section class="card" style="border:1px solid #FBD5D5">
       <div class="mk-title">待补<span>${late.length} 天</span></div>
       ${late.slice(0, 8).map(miniRow).join('')}
@@ -280,16 +314,46 @@ function viewToday() {
     </section>`;
   }
 
-  h += `<section>${dayCard(DAYS[idx], { today: true })}</section>`;
-  if (DAYS[idx + 1]) {
-    const n = DAYS[idx + 1];
-    h += `<div class="next">明天：<b>${esc(n.theme)}</b> · ${esc(n.course)}${n.mins ? '（' + n.mins + ' 分钟）' : ''}</div>`;
+  h += `<section>${dayCard(d, { today: isToday })}</section>`;
+
+  if (isToday && DAYS[i + 1]) {
+    const n = DAYS[i + 1];
+    h += `<div class="next">明天：<b>${esc(n.theme)}</b> · ${esc(n.course)}${n.mins ? '（' + n.mins + ' 分钟）' : ''} · <a onclick="shiftDay(1)">去看看</a></div>`;
   }
   return h;
 }
+function shiftDay(n) {
+  const t = today();
+  const cur = viewDate || t;
+  let i = (DAYS.findIndex(x => x.date === cur) + n);
+  if (i < 0) i = 0;
+  if (i > TOTAL - 1) i = TOTAL - 1;
+  const nd = DAYS[i].date;
+  viewDate = (nd === t) ? null : nd;
+  try { history.pushState({ tab: 'today', date: viewDate }, '', '#today'); } catch (e) {}
+  render(); window.scrollTo(0, 0);
+}
+function goToday() {
+  viewDate = null;
+  try { history.replaceState({ tab: 'today', date: null }, '', '#today'); } catch (e) {}
+  render(); window.scrollTo(0, 0);
+}
+function goDay(date) {
+  viewDate = (date === today()) ? null : date;
+  tab = 'today';
+  try { history.pushState({ tab: 'today', date: viewDate }, '', '#today'); } catch (e) {}
+  render(); window.scrollTo(0, 0);
+}
+function toggleWeek(w) {
+  const el = document.getElementById('wk-' + w);
+  if (!el) return;
+  el.hidden = !el.hidden;
+  const chev = document.getElementById('cv-' + w);
+  if (chev) chev.textContent = el.hidden ? '▾' : '▴';
+}
 
 function viewPlan() {
-  let h = `<div class="hero"><h1>计划</h1><div class="hint">6 个阶段 · 18 周 · 122 天，视频约 51 小时</div></div>`;
+  let h = `<div class="hero"><h1>计划</h1><div class="hint">6 个阶段 · 18 周 · 122 天 · 点周标题展开 7 天</div></div>`;
   const groups = {};
   DATA.weeks.forEach(w => { (groups[w.phase] = groups[w.phase] || []).push(w); });
   Object.keys(groups).forEach((ph, i) => {
@@ -297,20 +361,45 @@ function viewPlan() {
     h += `<section class="card"><div class="plan-ph">
       <h3>${esc(ph)}</h3>
       <div class="sub">${ws[0].w}–${ws[ws.length - 1].w} · 共 ${ws.reduce((a, b) => a + (b.hours || 0), 0)} 小时</div>
-      ${ws.map(w => `<div class="wk">
-        <div class="l1"><span class="w">${w.w}</span><span class="t">${esc(w.theme)}</span></div>
+      ${ws.map(w => {
+        const wd = DAYS.filter(x => x.week === w.w);
+        return `<div class="wk">
+        <div class="l1" onclick="toggleWeek('${w.w}')"><span class="w">${w.w}</span><span class="t">${esc(w.theme)}</span><span class="chev" id="cv-${w.w}">▾</span></div>
         <div class="l2">看：${esc(w.course)}</div>
         <div class="l3">${esc(w.range)} · 产出：${esc(w.output)}</div>
-      </div>`).join('')}
+        <div class="wkdays" id="wk-${w.w}" hidden>
+          ${wd.map(x => `<div class="wdrow" onclick="goDay('${x.date}')">
+            <span class="wdd">${short(x.date)} ${x.wd}</span>
+            <span class="wdt">${esc(x.theme)}</span>
+            <span class="wdx">›</span>
+          </div>`).join('')}
+        </div>
+      </div>`;
+      }).join('')}
     </div></section>`;
   });
 
-  h += `<section class="card"><div class="plan-ph"><h3>课程清单</h3><div class="sub">点一下：可复制链接，或在新窗口打开</div>
+  h += `<section class="card"><div class="plan-ph"><h3>课程清单</h3><div class="sub">点一下可复制链接，粘到浏览器打开</div>
     ${DATA.courses.map((c, i) => `<div class="link" onclick="openCourse(${i})">
       <div class="n">${esc(c.name)}</div>
       <div class="m">${esc(c.platform)} · ${esc(c.size)}</div>
       <div class="m">${esc(c.why)}</div>
     </div>`).join('')}
+  </div></section>`;
+
+  h += `<section class="card"><div class="plan-ph"><h3>全部 122 天</h3><div class="sub">点任意一天，跳到那天的详情</div>
+    <div class="alllist">${DAYS.map(x => {
+      const r = rec(x.date);
+      let cls = '', txt = '';
+      if (r.v && r.c) { cls = 'ok'; txt = '完成'; }
+      else if (r.v || r.c) { cls = 'part'; txt = '部分'; }
+      if (x.date === today()) { cls = 'today'; txt = '今天'; }
+      return `<div class="arow" onclick="goDay('${x.date}')">
+        <span class="ad">${short(x.date)}</span>
+        <span class="at">${esc(x.theme)}</span>
+        <span class="as ${cls}">${txt}</span>
+      </div>`;
+    }).join('')}</div>
   </div></section>`;
   return h;
 }
@@ -405,11 +494,16 @@ function viewMe() {
   <section class="card">
     <div style="font-size:15px;font-weight:700;margin-bottom:10px">关于</div>
     <div class="note" style="margin-top:0">
+      版本 <b>v${APP_VER}</b>（构建 ${BUILD_TIME}）<br>
       计划：2026-11-30 → 2027-03-31，共 122 天。<br>
       完成标准：当天「看视频」和「敲代码」都勾上。<br>
       每天 20:00 后如果还没打卡，首页会出现提醒条。<br>
-      旧版小程序的数据不会自动迁过来，以这份网页为准。
+      点「计划」页的周标题可以展开那 7 天；点任意一天可以提前看、提前勾。
     </div>
+    <div class="btns" style="margin-top:12px">
+      <button class="btn" onclick="forceUpdate()">强制刷新到最新版</button>
+    </div>
+    <div class="note">如果界面和我说过的不一样，点上面这个按钮；它只会清缓存重载，不会动你的打卡记录。</div>
   </section>`;
 }
 
@@ -424,7 +518,7 @@ function render() {
 function go(t) {
   if (t === tab) { window.scrollTo(0, 0); return; }
   tab = t;
-  try { history.pushState({ tab: t }, '', '#' + t); } catch (e) {}
+  try { history.pushState({ tab: t, date: null }, '', '#' + t); } catch (e) {}
   render(); window.scrollTo(0, 0);
 }
 function back() {
@@ -434,7 +528,9 @@ function back() {
 function closeSheet(e) {
   if (e && e.target && e.target.closest && e.target.closest('.sheet')) return;
   const s = document.getElementById('sheet');
-  if (s) s.classList.remove('on');
+  if (!s || !s.classList.contains('on')) return;
+  s.classList.remove('on');
+  if (history.state && history.state.sheet) { try { history.back(); } catch (err) {} }
 }
 function openCourse(i) {
   const c = DATA.courses[i];
@@ -442,10 +538,11 @@ function openCourse(i) {
   el.innerHTML = '<div class="sheet-title">' + esc(c.name) + '</div>' +
     '<div class="sheet-sub">' + esc(c.platform) + ' · ' + esc(c.size) + '</div>' +
     '<div class="sheet-url">' + esc(c.url) + '</div>' +
-    '<button class="btn pri wide" onclick="copyLink(\'' + c.url + '\')">复制链接（最稳，粘到浏览器）</button>' +
-    '<button class="btn wide" onclick="openExternal(\'' + c.url + '\')">在新窗口打开</button>' +
+    '<button class="btn pri wide" onclick="copyLink(\'' + c.url + '\')">复制链接</button>' +
+    '<div class="sheet-tip">复制后粘到浏览器地址栏打开。浏览器有自己的返回键，不会把应用顶掉。</div>' +
     '<button class="btn wide ghost" onclick="closeSheet()">取消</button>';
   document.getElementById('sheet').classList.add('on');
+  try { history.pushState({ sheet: 1 }, '', location.hash); } catch (e) {}
 }
 function copyLink(url) {
   const done = () => { closeSheet(); toast('链接已复制，去浏览器粘贴打开'); };
@@ -582,10 +679,41 @@ function doClear() {
 }
 
 /* ---------- 启动 ---------- */
+async function forceUpdate() {
+  try {
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      for (const r of regs) await r.unregister();
+    }
+    if (window.caches) {
+      const keys = await caches.keys();
+      for (const k of keys) await caches.delete(k);
+    }
+  } catch (e) {}
+  location.reload();
+}
+function showUpdateBar() {
+  if (document.getElementById('updatebar')) return;
+  const b = document.createElement('div');
+  b.id = 'updatebar';
+  b.className = 'updatebar';
+  b.innerHTML = '<span>有新版</span><button onclick="forceUpdate()">立即更新</button>';
+  document.body.appendChild(b);
+}
+async function checkVersion() {
+  try {
+    const r = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return;
+    const j = await r.json();
+    if (String(j.v) !== APP_VER) showUpdateBar();
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', function () { if (!document.hidden) checkVersion(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 render();
+checkVersion();
 if (DB.settings.binId && DB.settings.key) {
   pull().then(() => { if (tab === 'today' || tab === 'stats') render(); }).catch(e => { sync = { state: 'err', msg: e.message }; });
 }
