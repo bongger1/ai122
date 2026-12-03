@@ -1,7 +1,7 @@
 {
-  "name": "122 天打卡 · AI 应用工程师",
+  "name": "122 打卡",
   "short_name": "122 打卡",
-  "description": "122 天 AI 学习计划打卡：今日任务、待补、进度统计",
+  "description": "每日任务与打卡记录",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
