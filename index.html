@@ -196,8 +196,8 @@ const DATA = {"plan": {"start": "2026-11-30", "end": "2027-03-31", "days": [{"da
 const DAYS = DATA.plan.days;
 const TOTAL = DAYS.length;
 const KEY = 'ai122.web.v1';
-const APP_VER = '5';
-const BUILD_TIME = '2026-12-03 22:14';
+const APP_VER = '6';
+const BUILD_TIME = '2026-12-03 22:24';
 
 const pad = n => (n < 10 ? '0' + n : '' + n);
 const fmt = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -310,7 +310,6 @@ function viewToday() {
   const isFuture = cur > t;
 
   let h = `<div class="hero">
-    <div class="brand">AI 应用工程师 · 零基础</div>
     <h1>122 天打卡</h1>
     <div class="stat"><div>第 <b>${todayIdx >= 0 ? todayIdx + 1 : (t < DAYS[0].date ? 0 : TOTAL)}</b> / ${TOTAL} 天</div><div>连续 <b>${st}</b> 天</div></div>
     <div class="bar"><i style="width:${pct}%"></i></div>
