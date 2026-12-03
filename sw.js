@@ -1,4 +1,4 @@
-const CACHE = 'ai122-v5';
+const CACHE = 'ai122-v6';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './version.json'];
 
 self.addEventListener('install', event => {
