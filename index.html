@@ -215,8 +215,8 @@ const QUIZ = [{"day": 1, "date": "2026-11-30", "week": "W1", "theme": "装环境
 const DAYS = DATA.plan.days;
 const TOTAL = DAYS.length;
 const KEY = 'ai122.web.v1';
-const APP_VER = '11';
-const BUILD_TIME = '2026-12-28 22:03';
+const APP_VER = '12';
+const BUILD_TIME = '2026-12-28 22:15';
 
 const pad = n => (n < 10 ? '0' + n : '' + n);
 const fmt = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -587,6 +587,7 @@ function render() {
 }
 function go(t) {
   if (t === tab) { window.scrollTo(0, 0); return; }
+  if (t === 'quiz') quizScreen = 'home';
   tab = t;
   try { history.pushState({ tab: t, date: null }, '', '#' + t); } catch (e) {}
   render(); window.scrollTo(0, 0);
@@ -752,6 +753,7 @@ function doClear() {
 /* ---------- 刷题 ---------- */
 const QUIZ_MAX_DAY = (function () { var m = 1; QUIZ.forEach(function (d) { if (d.day > m) m = d.day; }); return m; })();
 let qz = null;
+let quizScreen = 'home';
 
 function qzState() {
   DB.quiz = DB.quiz || {};
@@ -780,26 +782,40 @@ function qzSetDay(v) {
   qz = null;
   render();
 }
-function qzStart() {
+function qzStart(mode) {
   var s = qzState();
-  var maxDay = Math.min(s.maxDay || QUIZ_MAX_DAY, QUIZ_MAX_DAY);
-  var pool = qzPool(maxDay);
-  if (!pool.length) { toast('这个范围里还没有题'); return; }
-  var arr = pool.slice();
-  for (var i = arr.length - 1; i > 0; i--) {
-    var j = Math.floor(Math.random() * (i + 1));
-    var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
-  }
   var picked = [];
   var wrongIds = Object.keys(s.wrong || {});
-  if (wrongIds.length) {
-    var wpool = arr.filter(function (x) { return wrongIds.indexOf(x.id) >= 0; });
-    for (var k = 0; k < wpool.length && picked.length < 2; k++) picked.push(wpool[k]);
+  if (mode === 'wrong') {
+    if (!wrongIds.length) { toast('错题本是空的'); return; }
+    var all = qzPool(QUIZ_MAX_DAY);
+    var wpool = all.filter(function (x) { return wrongIds.indexOf(x.id) >= 0; });
+    for (var a = wpool.length - 1; a > 0; a--) {
+      var b = Math.floor(Math.random() * (a + 1));
+      var tt = wpool[a]; wpool[a] = wpool[b]; wpool[b] = tt;
+    }
+    picked = wpool.slice(0, 10);
+    mode = 'wrong';
+  } else {
+    var maxDay = Math.min(s.maxDay || QUIZ_MAX_DAY, QUIZ_MAX_DAY);
+    var pool = qzPool(maxDay);
+    if (!pool.length) { toast('这个范围里还没有题'); return; }
+    var arr = pool.slice();
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    if (wrongIds.length) {
+      var wp = arr.filter(function (x) { return wrongIds.indexOf(x.id) >= 0; });
+      for (var k = 0; k < wp.length && picked.length < 2; k++) picked.push(wp[k]);
+    }
+    for (var q = 0; q < arr.length && picked.length < 10; q++) {
+      if (picked.indexOf(arr[q]) < 0) picked.push(arr[q]);
+    }
+    mode = 'random';
   }
-  for (var q = 0; q < arr.length && picked.length < 10; q++) {
-    if (picked.indexOf(arr[q]) < 0) picked.push(arr[q]);
-  }
-  qz = { items: picked, idx: 0, right: 0, answered: false, ok: null, picked: null, done: false };
+  qz = { items: picked, idx: 0, right: 0, answered: false, ok: null, picked: null, done: false, mode: mode };
+  quizScreen = 'home';
   render();
   window.scrollTo(0, 0);
 }
@@ -867,7 +883,44 @@ function qzStats() {
   Object.keys(s.stat).forEach(function (k) { ok += s.stat[k][0]; all += s.stat[k][1]; });
   return { ok: ok, all: all, wrong: Object.keys(s.wrong || {}).length };
 }
+function qzOpenWrong() { quizScreen = 'wrong'; render(); window.scrollTo(0, 0); }
+function qzCloseWrong() { quizScreen = 'home'; render(); window.scrollTo(0, 0); }
+function qzFindById(id) {
+  for (var i = 0; i < QUIZ.length; i++) {
+    var d = QUIZ[i];
+    for (var j = 0; j < d.items.length; j++) {
+      if (d.items[j].id === id) return { it: d.items[j], day: d.day, theme: d.theme };
+    }
+  }
+  return null;
+}
+function viewWrong() {
+  var s = qzState();
+  var ids = Object.keys(s.wrong || {});
+  var list = [];
+  ids.forEach(function (id) { var o = qzFindById(id); if (o) list.push(o); });
+  list.sort(function (a, b) { return a.day - b.day || (a.it.id < b.it.id ? -1 : 1); });
+  var h = '<div class="hero"><h1>错题本</h1><div class="hint">只读 · 不能手动修改 · 答对一道自动移出一条</div></div>';
+  if (!list.length) {
+    return h + '<section class="qz-card"><div class="empty">现在没有错题。去刷题，答错的会自动进这里。</div><div class="btns" style="margin-top:12px"><button class="btn" onclick="qzCloseWrong()">返回刷题</button></div></section>';
+  }
+  h += '<section class="qz-card">' +
+    '<div class="note" style="margin-top:0">共 <b>' + list.length + '</b> 道。可以只刷这些错题，答对一道这里就少一道。</div>' +
+    '<div class="btns" style="margin-top:10px"><button class="btn pri" onclick="qzStart(\'wrong\')">只刷错题（' + list.length + '）</button><button class="btn" onclick="qzCloseWrong()">返回刷题</button></div>' +
+    '</section>';
+  list.forEach(function (o) {
+    var it = o.it;
+    var ans = it.type === 'choice' ? String.fromCharCode(65 + it.answer) + '. ' + it.options[it.answer] : ((it.accept && it.accept.length) ? it.accept[0] : '');
+    h += '<section class="qz-card" style="margin-top:12px">' +
+      '<div class="qz-top"><span class="qz-pill">D' + o.day + ' · ' + esc(o.theme) + '</span><span class="qz-pill">' + (it.type === 'choice' ? '选择题' : '填空题') + '</span></div>' +
+      '<div class="qz-q" style="font-size:15px">' + esc(it.q).replace(/\n/g, '<br>') + '</div>' +
+      '<div class="qz-exp" style="margin-top:0"><span class="t qz-ok">正确答案：' + esc(ans) + '</span>' + esc(it.explain) + '</div>' +
+      '</section>';
+  });
+  return h;
+}
 function viewQuiz() {
+  if (quizScreen === 'wrong') return viewWrong();
   var s = qzState();
   var st = qzStats();
   var maxDay = Math.min(s.maxDay || QUIZ_MAX_DAY, QUIZ_MAX_DAY);
@@ -879,7 +932,7 @@ function viewQuiz() {
       '<section class="qz-card"><div class="qz-top"><span class="qz-pill">本组结果</span></div>' +
       '<div style="font-size:28px;font-weight:700;letter-spacing:-.5px">' + qz.right + ' / ' + qz.items.length + '</div>' +
       '<div class="note" style="margin-top:6px">答错的题已经进错题本，下一组会优先再出给你。</div>' +
-      '<div class="btns" style="margin-top:14px"><button class="btn pri" onclick="qzStart()">再来一组</button><button class="btn" onclick="qzExit()">改范围</button></div>' +
+      '<div class="btns" style="margin-top:14px"><button class="btn pri" onclick="qzStart(qz.mode)">再来一组</button><button class="btn" onclick="qzExit()">改范围</button></div>' +
       '</section>';
   }
 
@@ -923,6 +976,13 @@ function viewQuiz() {
     '<input type="number" id="qz-day" min="1" max="' + QUIZ_MAX_DAY + '" value="' + maxDay + '" onchange="qzSetDay(this.value)" style="width:110px"></div>' +
     '<div class="note" style="margin-top:2px">当前范围：D1–D' + maxDay + '，共 <b>' + poolN + '</b> 题。题库已覆盖 D1–D' + QUIZ_MAX_DAY + '，后面会继续补。</div>' +
     '<button class="btn pri" style="width:100%;margin-top:14px;padding:13px" onclick="qzStart()">开始一组（10 题）</button>' +
+    '</section>';
+  h2 += '<section class="qz-card" style="margin-top:14px">' +
+    '<div style="font-weight:700;margin-bottom:8px">错题本</div>' +
+    (st.wrong
+      ? '<div class="note" style="margin-top:0">共 <b>' + st.wrong + '</b> 道。只读，不能手动改；答对一道自动移出一条。</div>' +
+        '<div class="btns" style="margin-top:10px"><button class="btn pri" onclick="qzStart(\'wrong\')">只刷错题（' + st.wrong + '）</button><button class="btn" onclick="qzOpenWrong()">查看错题本</button></div>'
+      : '<div class="note" style="margin-top:0">还没有错题。答错的题会自动记到这里。</div>') +
     '</section>';
   h2 += '<section class="qz-card" style="margin-top:14px">' +
     '<div style="font-weight:700;margin-bottom:8px">我的记录</div>' +
